@@ -455,10 +455,15 @@ export async function start(orca, {
   return ()=>{stopped=true;for(const item of slots.values()) item.close()}
 }
 
+// GitHub 安装使用仓库所有者命名空间，本地安装沿用 local。
+export function installedKey(url) {
+  return url.match(/\/(openlray\.im-wecom)\//i)?.[1] || 'local.im-wecom'
+}
+
 let dispose
 export default async function activate(orca) {
   orca.commands.register('im.open',async () => {
-    try { await run(cli,['plugin','open','local.im-wecom','--panel','wecom','--environment','local','--json']) }
+    try { await run(cli,['plugin','open',installedKey(import.meta.url),'--panel','wecom','--environment','local','--json']) }
     catch { return '请从右侧边栏打开 Orca IM' }
   })
   dispose = await start(orca)

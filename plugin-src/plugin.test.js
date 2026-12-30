@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {EventEmitter} from 'node:events'
 import {randomUUID} from 'node:crypto'
 import {JSDOM} from 'jsdom'
-import {start} from '../im-wecom/worker.mjs'
+import {installedKey,start} from '../im-wecom/worker.mjs'
 import {WecomQrAuth} from './qr-auth.mjs'
 
 const session = randomUUID()
@@ -401,4 +401,10 @@ test('面板状态和设置 RPC 均为完整 JSON，不含 undefined 可选字�
   check(state)
   check(await m.send('settings',{key:state.selected}))
   m.dispose()
+})
+
+test('打开面板使用当前安装的插件标识',()=>{
+  assert.equal(installedKey('file:///plugins/openlray.im-wecom/hash/worker.mjs'),'openlray.im-wecom')
+  assert.equal(installedKey('file:///plugins/local.im-wecom/hash/worker.mjs'),'local.im-wecom')
+  assert.equal(installedKey('file:///orca-im/im-wecom/worker.mjs'),'local.im-wecom')
 })

@@ -4,7 +4,15 @@
 
 ## 桌面插件
 
-适用于 macOS 和安装在 `/Applications/Orca.app` 的 Orca 桌面端。仓库包含构建好的插件，可直接从本地目录安装。
+适用于 macOS 和安装在 `/Applications/Orca.app` 的 Orca 桌面端。从 GitHub 安装发布版：
+
+```sh
+orca plugin install openlRay/orca-im@v0.3.2 --json
+```
+
+这是社区插件，以当前用户权限运行。核对仓库、版本和权限后，按 Orca 的审批提示操作。新安装请打开右侧栏 **Orca IM**。GitHub 版与本地目录版的凭据和配置独立，已有本地绑定请继续使用原安装方式，避免同时连接同一机器人。
+
+从源码安装本地版：
 
 ```sh
 git clone https://github.com/openlRay/orca-im.git ~/orca-im
@@ -64,3 +72,7 @@ orca plugin test ./im-wecom
 - Bot Secret 仅驻留进程内存，关闭 SDK 日志，不写凭证到参数、配置或日志。不要在聊天中输入任何秘密。逐条确认时终端显示请求。请求会短暂出现在 Orca CLI 参数中，并进入模型及会话历史。保护终端和本机账号。绑定信息保存在 `.local/binding.json`（0600），目录 0700。换绑时先停机，本机核实后移走绑定文件并重新配对，换人务必另建空白会话。
 - 使用 [WecomTeam 官方 SDK](https://github.com/WecomTeam/aibot-node-sdk) 的 message.text 和 replyStream，网络中断由 SDK 自动重连，被顶替或认证失败耗尽则退出。输入最多 6000 字节，回复最多 4000 字节。每个 msgid 的 SHA-256 摘要以空文件独占创建，重启仍去重，文件随消息数增长。拒绝、异常、进程中断后不重发，需本人重新提问。
 - 固定本机 Orca CLI，execFile 参数数组调用，不经 shell 拼接。按序 send → wait（任务模式 600 秒，其他模式 120 秒）→ read。只接受同一会话、同一回执、独占成功轮次、完整提问和同标记末条助手回复。无法确认、截断、模型漏标记或超时只尝试在原消息提示状态，不展示未核实的内容。超时不会取消 Orca 后台工作，需在本机检查会话后再继续。断线或回执丢失时无法保证客户端收到结束帧，不另发消息。
+
+## 许可
+
+[MIT](LICENSE) · [dsh-im 许可](im-wecom/LICENSE-dsh-im.txt) · [第三方依赖声明](im-wecom/THIRD-PARTY.txt)

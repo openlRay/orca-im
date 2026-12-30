@@ -29351,7 +29351,7 @@ async function command(text, { room, frame, ws, profile, route, run: run3, call,
     case "/help":
       return help;
     case "/version":
-      return "Orca IM 0.3.1";
+      return "Orca IM 0.3.2";
     case "/status":
       return [
         profile.name + " \xB7 \u5728\u7EBF",
@@ -30250,11 +30250,14 @@ async function start(orca, {
     for (const item of slots.values()) item.close();
   };
 }
+function installedKey(url) {
+  return url.match(/\/(openlray\.im-wecom)\//i)?.[1] || "local.im-wecom";
+}
 var dispose;
 async function activate(orca) {
   orca.commands.register("im.open", async () => {
     try {
-      await run2(cli, ["plugin", "open", "local.im-wecom", "--panel", "wecom", "--environment", "local", "--json"]);
+      await run2(cli, ["plugin", "open", installedKey(import.meta.url), "--panel", "wecom", "--environment", "local", "--json"]);
     } catch {
       return "\u8BF7\u4ECE\u53F3\u4FA7\u8FB9\u680F\u6253\u5F00 Orca IM";
     }
@@ -30267,6 +30270,7 @@ function deactivate() {
 export {
   deactivate,
   activate as default,
+  installedKey,
   start
 };
 /*! Bundled license information:
