@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "pretest": "npm run build",
     "test": "node --test bridge.test.js plugin-src/*.test.js",
     "start": "node main.js",
     "task": "node main.js task",

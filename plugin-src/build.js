@@ -22,5 +22,6 @@ for (const dir of deps) {
 }
 writeFileSync('im-wecom/THIRD-PARTY.txt', notices.replace(/\r\n/g,'\n').trimEnd()+'\n')
 writeFileSync('im-wecom/index.html', read('plugin-src/index.html')
+  .replace('{{VERSION}}', JSON.parse(read('im-wecom/orca-plugin.json')).version)
   .replace('/*STYLE*/', () => read('plugin-src/style.css'))
   .replace('/*PANEL*/', () => read('plugin-src/settings.js')+'\n'+read('plugin-src/panel.js')))

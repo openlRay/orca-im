@@ -1,8 +1,8 @@
-# IM for Orca 0.4.2 · 多渠道桌面插件
+# IM for Orca · 多渠道桌面插件
 
 IM for Orca 脱胎于 [xmanrui 的 dsh-im](https://github.com/xmanrui/dsh-im)。我们复用并改编了它的渠道接入、访问策略和面板交互，将消息路由到本机的 Orca Bot 和专属会话。感谢原作者和社区的贡献。原项目采用 [MIT 许可证](LICENSE-dsh-im.txt)。
 
-仅支持本机 macOS 桌面 Orca，应用位于 /Applications/Orca.app。此目录可直接安装，已包含各渠道 SDK、二维码生成器、界面和桥接代码。无需另装依赖或配置自启服务。
+仅支持本机 macOS 桌面 Orca，应用位于 /Applications/Orca.app。GitHub 发布包已包含各渠道 SDK、二维码生成器、界面和桥接代码，可直接安装，无需另装依赖或配置自启服务。
 
 ## 接入渠道
 
@@ -28,15 +28,15 @@ IM for Orca 脱胎于 [xmanrui 的 dsh-im](https://github.com/xmanrui/dsh-im)。
 
 ## 安装
 
-通过 GitHub 安装 v0.4.2，支持五个渠道。
+通过 GitHub 安装最新发布版，支持五个渠道。
 
 ```sh
-orca plugin install openlRay/orca-im@v0.4.2 --json
+orca plugin install openlRay/orca-im --json
 ```
 
 这是社区插件，以当前用户权限运行。核对仓库、版本和权限后，按 Orca 的审批提示操作。新安装请打开右侧栏 **IM for Orca**。GitHub 版与本地目录版的凭据和配置独立，已有本地绑定请继续使用原安装方式，避免同时连接同一机器人。
 
-仅本地版在源码仓库根目录执行 `orca plugin install ./im-wecom --json`。请本人核对 Orca 列出的权限、目录和指纹，若同意再执行其返回的审批命令。修改文件会改变指纹。打开右侧栏 IM for Orca，也可用命令 `orca plugin open local.im-wecom --panel wecom --json`。
+从源码安装时，使用 Node.js 22 在仓库根目录执行 `npm ci --ignore-scripts && npm run build`，再执行 `orca plugin install ./im-wecom --json`。请本人核对 Orca 列出的权限、目录和指纹，若同意再执行其返回的审批命令。修改文件会改变指纹。打开右侧栏 IM for Orca，也可用命令 `orca plugin open local.im-wecom --panel wecom --json`。
 
 - trusted-worker 以当前系统用户身份执行 Node 代码，能执行本机 CLI、访问文件和网络。插件运行 Orca 的 bot list/chats、agent models/show/launch/read/send/wait、chat rename 和 plugin open，并通过 lsof、ps 核查旧进程。
 - storage:own 只保存自动恢复用的机器人标识摘要。secrets:own 通过 Orca 的系统钥匙串保护保存机器人及会话映射、主人和 Secret。保护不可用时拒绝连接。绑定和去重目录默认为 `~/orca-im/.local`，已有 `~/wecom-orca-bridge/.local` 的安装继续沿用旧目录，复用原有权限检查和 SHA-256 文件去重。移除接入不删除原终端绑定、去重记录或企微平台机器人。
@@ -55,7 +55,7 @@ GitHub 版使用 `orca plugin update openlray.im-wecom --json`。
 
 ### 本地版升级
 
-确认没有在途任务，保留原安装来源目录副本，将新版本放在原路径，执行 `orca plugin update local.im-wecom --environment local --json`。保留原加密配置、本人身份和会话，无需再次输入 Secret。仅旧终端首次导入需要手动输入。回退时先等任务结束，断开新增连接并切回原 Bot，恢复原目录后再次 update，勿卸载。
+确认没有在途任务，保留原安装来源目录副本，将新版本放在原路径。使用源码时先在仓库根目录重新执行 `npm ci --ignore-scripts && npm run build`，然后执行 `orca plugin update local.im-wecom --environment local --json`。保留原加密配置、本人身份和会话，无需再次输入 Secret。仅旧终端首次导入需要手动输入。回退时先等任务结束，断开新增连接并切回原 Bot，恢复原目录后再次 update，勿卸载。
 
 按稳定 ID 查找 Bot，列表显示名称和 ID 末六位。仅支持本机可用的 Codex Bot。暂停、无法核实归属、没有可用聊天的 Bot 不可选。改名后刷新列表。首次创建会话或换绑时根据 Home 所在工作区新建空白聊天，仅向经 bot chats 核实归属的非 Home 专属会话发送。每组绑定单独保存历史映射，切回时继续原会话。关闭专属会话会阻止连接，请在对应 Bot 重新打开。移除接入不会删除 Orca 历史。更换期间请暂停发消息，旧连接迟到消息不会转给新 Bot。
 

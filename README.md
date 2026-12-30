@@ -16,19 +16,21 @@ IM for Orca 脱胎于 [xmanrui 的 dsh-im](https://github.com/xmanrui/dsh-im)。
 
 ## 桌面插件
 
-适用于 macOS 和安装在 `/Applications/Orca.app` 的 Orca 桌面端。通过 GitHub 安装 v0.4.2，支持五个渠道。
+适用于 macOS 和安装在 `/Applications/Orca.app` 的 Orca 桌面端。通过 GitHub 安装最新发布版，支持五个渠道。
 
 ```sh
-orca plugin install openlRay/orca-im@v0.4.2 --json
+orca plugin install openlRay/orca-im --json
 ```
 
 这是社区插件，以当前用户权限运行。核对仓库、版本和权限后，按 Orca 的审批提示操作。新安装请打开右侧栏 **IM for Orca**。GitHub 版与本地目录版的凭据和配置独立，已有本地绑定请继续使用原安装方式，避免同时连接同一机器人。
 
-在本地源码目录安装多渠道版。已有源码时直接从仓库根目录执行最后一条命令。
+从源码安装需要 Node.js 22。首次安装和拉取更新后，先在仓库根目录构建插件。
 
 ```sh
 git clone https://github.com/openlRay/orca-im.git ~/orca-im
 cd ~/orca-im
+npm ci --ignore-scripts
+npm run build
 orca plugin install ./im-wecom --json
 ```
 
@@ -38,17 +40,22 @@ orca plugin install ./im-wecom --json
 
 ## 本地开发
 
-使用 Node.js 22。修改 `plugin-src/` 或共用的 `bridge.js` 后重新构建并验证。
+`npm test` 会先构建插件，再运行测试。`im-wecom/worker.mjs` 和 `im-wecom/index.html` 由构建生成，不提交到 `main`。
 
 ```sh
 npm ci --ignore-scripts
-npm run build
 npm test
 orca plugin check ./im-wecom
 orca plugin test ./im-wecom
 ```
 
 安装指纹与实际插件文件绑定。请勿提交本机 `.local/`、授权二维码、聊天截图、附件或含身份信息的日志。
+
+## 自动发布
+
+推送到 `main` 后，GitHub Actions 用 Node.js 22 安装锁定依赖并运行 `npm test`。准备发版时，在 `im-wecom/orca-plugin.json` 中将 `version` 提升为新的 `X.Y.Z`。面板和 `/version` 命令共用这个版本号。
+
+测试通过且版本高于已有正式标签时，工作流将构建后的 `im-wecom/` 作为安装包根目录，创建并推送 `vX.Y.Z` 标签。请勿手动给源码提交打版本标签。同版本和低版本仅构建测试，不覆盖旧标签。可在 [Actions](https://github.com/openlRay/orca-im/actions/workflows/release.yml) 查看运行结果。
 
 ## 终端桥接
 
