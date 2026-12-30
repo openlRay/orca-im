@@ -1,6 +1,7 @@
 {
   "manifestVersion": 2,
   "id": "im-wecom",
+  "publisher": "openlray",
   "name": "Orca IM",
   "version": "0.3.2",
   "author": {"name":"openlRay","url":"https://github.com/openlRay"},
