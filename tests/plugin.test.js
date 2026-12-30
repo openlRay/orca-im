@@ -95,6 +95,31 @@ async function bind(m,access){
   for(const value of [secret,owner,botId,session])assert.ok(!JSON.stringify(state).includes(value))
   return ws
 }
+function assertOwnerAccess(profile,expected=owner){
+  const {direct,group}=profile.preferences.access
+  assert.equal(profile.owner,expected)
+  assert.equal(direct.mode,'allowlist')
+  assert.equal(group.mode,'allowlist')
+  assert.deepEqual(direct.allowlist.users,expected?[{id:expected,canExecuteCommands:true}]:[])
+  assert.deepEqual(group.allowlist.users,[])
+}
+
+test('未指定访问范围时，私聊、群聊和命令全部默认拒绝',async t=>{
+  const m=await setup()
+  t.after(m.dispose)
+  const ws=await bind(m)
+  assertOwnerAccess(JSON.parse(m.store.profiles)[0],null)
+  for(const text of ['你好','/status']){
+    ws.emit('message.text',frame(text))
+    const group=frame(text)
+    Object.assign(group.body,{chattype:'group',chatid:'room'})
+    ws.emit('message.text',group)
+  }
+  await m.send()
+  assert.deepEqual(m.calls,[])
+  assert.deepEqual(m.replies,[])
+})
+
 test('插件空配置与钥匙串不可用时均不连接，不写明文',async()=>{
   const m=await setup()
   assert.equal((await m.send()).state,'idle')
@@ -190,7 +215,7 @@ test('腾讯扫码仅访问官方域名，不向面板传回凭证，扫码后�
   assert.equal(m.store.profiles,undefined)
   assert.equal((await m.send('link',{key,orcaId})).profiles[0].orcaId,orcaId)
   assert.equal(JSON.parse(m.store.profiles)[0].owner,null)
-  assert.equal((await m.send('settings',{key})).settings.access.direct.mode,'open')
+  assert.equal((await m.send('settings',{key})).settings.access.direct.mode,'allowlist')
   m.dispose()
   const bad=new WecomQrAuth({fetch:async()=>({ok:true,json:async()=>({data:{scode:'bad',auth_url:'https://example.com'}})})})
   await assert.rejects(bad.start())
@@ -236,7 +261,7 @@ test('HTML 面板从空态到手动绑定，安全显示名称、脱敏诊断、
 test('手动接入无需发送消息，首个私聊用户不能冒领本人权限',async t=>{
   const m=await setup()
   t.after(m.dispose)
-  const ws=await bind(m)
+  const ws=await bind(m,'open')
   const key=(await m.send()).selected
   assert.equal((await m.send('check')).testTarget,null)
   assert.deepEqual((await m.send('settings',{key})).targets,[])
@@ -256,7 +281,7 @@ test('手动接入无需发送消息，首个私聊用户不能冒领本人权�
 test('企微主人必须先私聊配对再在本机确认，沿用本人会话，重启后只对本人私聊生效',async t=>{
   const m=await setup()
   t.after(m.dispose)
-  const ws=await bind(m)
+  const ws=await bind(m,'open')
   const key=(await m.send()).selected
   const profile=()=>JSON.parse(m.store.profiles)[0]
   ws.emit('message.text',frame('原有私聊'))
@@ -313,7 +338,7 @@ test('企微主人必须先私聊配对再在本机确认，沿用本人会话�
 test('企微空白名单可以配对，换码、取消、过期、断线均使配对失效',async t=>{
   const m=await setup()
   t.after(m.dispose)
-  const ws=await bind(m,'allowlist')
+  const ws=await bind(m)
   const key=(await m.send()).selected
   const start=()=>m.send('pairOwner',{key,action:'start'})
   const confirm=({attemptId})=>m.send('pairOwner',{key,action:'confirm',attemptId,confirmed:true,candidate:owner})
@@ -397,7 +422,7 @@ test('企微主人身份保存失败时仍按原私聊权限处理',async t=>{
   const opts={}
   const m=await setup({},opts)
   t.after(m.dispose)
-  const ws=await bind(m)
+  const ws=await bind(m,'open')
   const key=(await m.send()).selected
   ws.emit('message.text',frame('/new 原私聊'))
   await m.send()
@@ -519,6 +544,7 @@ test('扫码入口直接出码，支持换码和取消，授权后直接选 Bot 
   await changed()
   await click('link')
   assert.equal(history.at(-1),'bots')
+  assert.equal($('#stage [name=access]').value,'allowlist')
   $('#stage select').value=orcaId
   await click('link')
   assert.equal(history.at(-1),'link')
@@ -550,7 +576,7 @@ test('真实 worker 配置保存、重启、校验失败与关闭群聊不影响
 
 test('检查连接不自动外发，需明确确认且目标保持不变',async()=>{
   const m=await setup()
-  const ws=await bind(m)
+  const ws=await bind(m,'open')
   const outbound=[]
   ws.sendMessage=async(...args)=>outbound.push(args)
   ws.emit('message.text',frame('/status'))
@@ -623,7 +649,7 @@ for(const channel of ['feishu','qq','dingtalk'])test(channel+' 原生事件、�
   const opts={createText:(profile,logger)=>textClient(profile,logger,{[channel]:Client})}
   const m=await setup({},opts)
   t.after(m.dispose)
-  await m.send('bind',{channel,...base})
+  await m.send('bind',{channel,...base,access:'open'})
   await flush()
   const result=await m.send()
   assert.equal(result.profiles[0].owner,null)
@@ -705,7 +731,7 @@ test('微信扫码拒绝假域名，换码、验证码、扫码人直接绑定�
   const {selected:key}=await push([],'first')
   const online=await m.send('link',{key,orcaId})
   assert.equal(online.profiles[0].channel,'weixin')
-  assert.equal(JSON.parse(m.store.profiles)[0].owner,owner)
+  assertOwnerAccess(JSON.parse(m.store.profiles)[0])
   await push([msg('不允许','other')],'second')
   await push([],'third')
   await push([msg('任务'),msg('绕过','other')],'fourth')
@@ -719,7 +745,7 @@ test('微信扫码拒绝假域名，换码、验证码、扫码人直接绑定�
   assert.deepEqual(updates,['','first','second','third','fourth','fourth'])
 })
 
-test('面板按渠道切换接入方式，清除上个表单凭据，手动接入默认开放',async t=>{
+test('面板按渠道切换接入方式，清除上个表单凭据，手动接入默认白名单',async t=>{
   const sent=[]
   const dom=new JSDOM(readFileSync('im-wecom/index.html','utf8'),{
     runScripts:'dangerously',
@@ -746,6 +772,7 @@ test('面板按渠道切换接入方式，清除上个表单凭据，手动接�
     assert.ok($('#stage [data-op=qr]'))
     $('.dim-credentialButton').click()
     await flush()
+    assert.equal($('[name=access]').value,'allowlist')
     assert.ok($('[name=botId]').placeholder.includes(label))
     assert.equal($('[name=secret]').value,'')
     for(const [k,v] of Object.entries(base))$('[name='+k+']').value=v
@@ -754,7 +781,7 @@ test('面板按渠道切换接入方式，清除上个表单凭据，手动接�
   $('#stage form button').click()
   await flush()
   assert.equal(sent[0].channel,'qq')
-  assert.equal(sent[0].access,'open')
+  assert.equal(sent[0].access,'allowlist')
   assert.ok($('[data-channel=feishu]').disabled)
   assert.ok(!dom.serialize().includes(secret))
 })
@@ -846,7 +873,7 @@ for(const channel of ['qq','dingtalk'])test(channel+' 扫码、失效、拒绝�
   assert.equal(state,'selectBot')
   assert.equal(m.store.profiles,undefined)
   const online=await m.send('link',{key:selected,orcaId})
-  assert.equal(JSON.parse(m.store.profiles)[0].owner,channel==='qq'?owner:null)
+  assertOwnerAccess(JSON.parse(m.store.profiles)[0],channel==='qq'?owner:null)
   assert.equal(online.state,'online')
   assert.equal(online.profiles[0].channel,channel)
   assert.equal((await m.send('poll',scan)).error,'QR_EXPIRED')
@@ -878,6 +905,14 @@ test('飞书扫码直接识别本人，首条消息可用，其他联系人新�
   await m.send()
   await flush()
   assert.deepEqual(answers,['核实完成'])
+  assertOwnerAccess(JSON.parse(m.store.profiles)[0])
+  ws.emit('message.text',frame('/new','other'))
+  await m.send()
+  const {settings,targets:before}=await m.send('settings',{key})
+  assert.deepEqual(before.map(x=>x.id),[owner])
+  assert.equal(answers.length,1)
+  settings.access.direct.allowlist.users.push({id:'other',canExecuteCommands:true})
+  await m.send('configure',{key,confirmed:true,settings})
   ws.emit('message.text',frame('/new','other'))
   await m.send()
   const {targets}=await m.send('settings',{key})

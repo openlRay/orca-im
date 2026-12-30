@@ -49,16 +49,16 @@ export async function start(orca, {
     await orca.secrets.set('profiles',JSON.stringify(items))
     profiles = items
   }
-  function initialPreferences(channel,access,userId){
-    if(access==null)access=['weixin','whatsapp','telegram','imessage'].includes(channel)?'allowlist':'open'
-    if(access==='allowlist' && userId){
-      const preferences=structuredClone(defaults)
-      preferences.access.direct.allowlist.users.push({id:userId,canExecuteCommands:true})
-      return preferences
+  function initialPreferences(access='allowlist',userId){
+    const prefs=structuredClone(defaults)
+    if(userId)prefs.access.direct.allowlist.users.push({id:userId,canExecuteCommands:true})
+    if(access==='open'){
+      for(const scope of Object.values(prefs.access)){
+        scope.mode='open'
+        scope.open.defaultCanExecuteCommands=true
+      }
     }
-    if(access!=='open')return defaults
-    const scope={mode:'open',open:{defaultCanExecuteCommands:true,commandPermissionOverrides:[]},allowlist:{users:[]}}
-    return {...defaults,access:{direct:scope,group:scope}}
+    return prefs
   }
   async function target(profile,id,title) {
     // 平台未提供本人标识时，按实际联系人或群首次来信创建会话。
@@ -108,7 +108,7 @@ export async function start(orca, {
         lastError,lastDirect:lastDirect?mask(lastDirect):null,model:current.choice?.model ?? current.preferences?.model,
         effort:current.choice?.effort ?? current.preferences?.effort,access:current.preferences?.access && ['direct','group'].some(k=>{
           const scope=current.preferences.access[k]
-          return scope.mode==='open' || scope.allowlist.users.length
+          return scope.mode==='open' || scope.allowlist.users.some(u=>k==='group' || u.id!==current.owner)
         }),title:current.sessions?.[current.session]?.title,name:current.name,orcaId:current.orcaId,orcaName:current.orcaName,state,reason,active,changed}
     }
     function update(next,why='') {
@@ -291,7 +291,7 @@ export async function start(orca, {
         if(state!=='selectBot' || saved(key) || !client?.isConnected)return {error:'NETWORK'}
         if(!orcaId)return {error:'BOT'}
         let next
-        try {next=await target({...current,preferences:initialPreferences(current.channel,access)},orcaId)}
+        try {next=await target({...current,preferences:initialPreferences(access,current.owner)},orcaId)}
         catch {return {error:'SESSION'}}
         if(!client.isConnected || stopped)return {error:'NETWORK'}
         await save(next)
@@ -459,7 +459,7 @@ export async function start(orca, {
       }
       if(channel==='telegram' && userId && !/^\d{1,20}$/.test(userId))return {error:'CONFIG'}
       if(!['imessage','telegram'].includes(channel) && userId)return {error:'CONFIG'}
-      login={owner:null,preferences:initialPreferences(channel,channel==='imessage'?'allowlist':input.access,userId)}
+      login={owner:null,preferences:initialPreferences(channel==='imessage'?'allowlist':input.access,userId)}
       if(Object.hasOwn(accounts,channel)){
         if(!identity)return {error:'AUTH'}
         Object.assign(login,identity)

@@ -61,7 +61,7 @@ test('旧密文映射迁移，双实例同消息 ID 并发、拒绝串话、切�
   await boot()
   assert.equal((await send()).profiles[0].orcaName,'a')
   assert.equal((await send('bots')).bots[2].disabled,true)
-  await request({op:'bind',botId:'B',secret:'secret-B',orcaId:'b'})
+  await request({op:'bind',botId:'B',secret:'secret-B',orcaId:'b',access:'open'})
   assert.equal((await send()).profiles.length,2)
   const old=sockets.B
   emit(old,'A','串话')

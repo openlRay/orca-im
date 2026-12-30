@@ -2,6 +2,8 @@
 
 [简体中文](README.md) · **English**
 
+**Unofficial community plugin.** IM for Orca is independent and is not affiliated with or endorsed by WeCom, WeChat, Feishu, DingTalk, QQ, Slack, Telegram, Discord, WhatsApp, or Apple/iMessage.
+
 Connect local Orca Bots to 11 messaging channels on macOS or 10 on Windows and Linux. Only macOS shows and restores iMessage. Each bot can use a different Codex Bot. Each direct conversation gets a separate session. Members of the same group share one conversation history.
 
 ## Install
@@ -14,7 +16,7 @@ orca plugin install openlRay/orca-im --json
 
 Review the source, version and permissions before approving. This community plugin runs as your current OS user. Its worker can access files, the network and the Orca CLI. It stores credentials and session mappings in Orca’s encrypted storage and refuses to connect without protection from the OS key store.
 
-Open **IM for Orca** in the right sidebar. The panel is in Simplified Chinese. Choose a channel and select **扫码接入机器人** to scan a QR code or **手动接入** to enter credentials. Keep the panel open while scanning. Select a local Codex Bot and access policy, then choose **完成接入**. Manual setup asks for these before connecting. Use manual setup for token-based channels and iMessage. Initial setup requires no pairing code. Send `/status` to verify the connection.
+Open **IM for Orca** in the right sidebar. The panel is in Simplified Chinese. Choose a channel and select **扫码接入机器人** to scan a QR code or **手动接入** to enter credentials. Keep the panel open while scanning. Select a local Codex Bot and access policy, then choose **完成接入**. Manual setup asks for these before connecting. Use manual setup for token-based channels and iMessage. Initial setup requires no pairing code. Send `/status` from an account with command permission to verify the connection.
 
 ## CLI and system requirements
 
@@ -57,7 +59,9 @@ The six additions support text and session commands. Slack, Telegram and Discord
 
 ## Access and safety
 
-**New WeCom, WeCom custom app, Feishu, DingTalk, QQ, Slack and Discord connections allow supported chats and commands by default.** WeChat and WhatsApp default to the linked account only. Telegram starts with allowlists. iMessage requires an allowlist. Upgrades preserve existing settings. Restrict access under **更多设置 → 访问设置** before exposing a powerful Bot. A group allowlist takes member IDs.
+**Starting with v0.5.2, all new connections default to allowlists for both direct and group chats.** A verified QR owner is added to the direct allowlist only. Group allowlists start empty. Under **更多设置 → 访问设置**, add the permitted users and commands. For groups, use member IDs.
+
+Open access requires an explicit selection when connecting or a saved change in settings. iMessage always requires an allowlist. Upgrades preserve existing settings, so check the access chosen for older bots before giving them powerful tools.
 
 WeChat, Feishu, QQ and WhatsApp identify the owner during QR authorization. WeCom, DingTalk and manual connections initially have no verified owner. The first sender never becomes the owner. An empty allowlist blocks everyone in that case. Use `userid` for WeCom, the iLink ID for WeChat, `open_id` for Feishu, `senderStaffId` or `senderId` for DingTalk, and `user_openid` or `member_openid` for QQ.
 
@@ -116,6 +120,8 @@ Stop the plugin connection first. Use an isolated local account or VM, a private
 The secret stays in memory. The binding is in `.local/binding.json` (0600 with a 0700 directory on macOS and Linux, restricted NTFS ACLs on Windows). Input and output limits are 6,000 and 4,000 bytes. Message IDs are deduplicated across restarts. Check Orca before resending.
 
 ## Origins and license
+
+The tagged release includes an unminified `worker.mjs` so reviewers can inspect the code directly.
 
 IM for Orca grew out of xmanrui’s [dsh-im 5.16.2](https://github.com/xmanrui/dsh-im/tree/c3fda553ae6b561623ac7e0454d4cc6b14ee48dd). We reuse its access policies, batch input and context enrichment, and adapted channel integrations and panel interactions. This independent project routes messages through the local Orca CLI instead of DeepSeek Harness. Thank you to the upstream contributors. Retain their copyright and permission notice when redistributing.
 

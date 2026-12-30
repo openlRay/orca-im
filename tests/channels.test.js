@@ -53,7 +53,7 @@ test('Slack 从授权工作区收取私聊与频道提及，确认事件并回�
   const m=await boot(t)
   const input={channel:'slack',secret:'xoxb-test',appToken:'xapp-test',orcaId:'orca'}
   assert.equal((await m.send('bind',{...input,name:input.appToken})).error,'CONFIG')
-  await m.send('bind',input)
+  await m.send('bind',{...input,access:'open'})
   await flush()
   const [ws]=sockets
   ws.receive({type:'hello',connection_info:{app_id:'A'}})
@@ -319,7 +319,7 @@ test('六个新入口只显示对应的扫码或凭据表单，iMessage 须明�
     $('.dim-credentialButton').click()
     await flush()
     for(const input of inputs)assert.ok($('#stage [name='+input+']'),channel+':'+input)
-    if(channel==='telegram')assert.equal($('[name=access]').value,'allowlist')
+    if(channel!=='imessage')assert.equal($('[name=access]').value,'allowlist')
     if(channel==='imessage')assert.equal($('[name=access]'),null)
   }
   $('[data-channel=whatsapp]').click()

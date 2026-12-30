@@ -4,7 +4,7 @@ import { createRequire } from 'node:module'
 const read = path => readFileSync(path, 'utf8')
 const result = await build({
   entryPoints: ['src/host/worker.js'], outfile: 'im-wecom/worker.mjs',
-  bundle: true, minify: true, lineLimit: 160, platform: 'node', format: 'esm', target: 'node22', metafile: true,
+  bundle: true, minify: false, platform: 'node', format: 'esm', target: 'node22', metafile: true,
   charset: 'utf8',
   // 让钉钉的 ESM 导入复用企微和飞书使用的 Axios Node.js 入口。
   alias: {axios: createRequire(import.meta.url).resolve('axios')},

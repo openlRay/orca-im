@@ -2,6 +2,8 @@
 
 **简体中文** · [English](im-wecom/README.en.md)
 
+**非官方声明**　IM for Orca 是独立的社区插件，与企业微信（WeCom）、微信（WeChat）、飞书（Feishu）、钉钉（DingTalk）、QQ、Slack、Telegram、Discord、WhatsApp 和 Apple/iMessage 均无隶属关系，未获上述平台认可或背书。
+
 IM for Orca 脱胎于 [xmanrui 的 dsh-im](https://github.com/xmanrui/dsh-im)。我们复用并改编了它的渠道接入、访问策略和面板交互，将消息路由到本机的 Orca Bot 和专属会话。感谢原作者和社区的贡献。原项目采用 [MIT 许可证](im-wecom/LICENSE-dsh-im.txt)。
 
 桌面插件支持 macOS、Windows 和 Linux。macOS 提供 11 个渠道，Windows 和 Linux 提供 10 个渠道。可同时连接多个机器人，每个机器人独立选择 Orca Bot。不同机器人、私聊和群聊各自使用独立会话，同一群内共享上下文。
@@ -24,7 +26,7 @@ IM for Orca 脱胎于 [xmanrui 的 dsh-im](https://github.com/xmanrui/dsh-im)。
 
 ## 桌面插件
 
-从 v0.5.1 起，插件按运行 Orca 的电脑自动选择 CLI，不要求固定安装目录。Windows 和 Linux 隐藏 iMessage，且不会恢复旧的 iMessage 连接。请使用支持系统密钥库的 Orca 桌面端。GitHub 安装命令获取最新发布版，发布前请使用下方源码安装方式。
+从 v0.5.1 起，插件按运行 Orca 的电脑自动选择 CLI，不要求固定安装目录。Windows 和 Linux 隐藏 iMessage，且不会恢复旧的 iMessage 连接。请使用支持系统密钥库的 Orca 桌面端。GitHub 安装命令获取最新发布版。
 
 在 Orca 终端中可直接使用下方命令。在 Linux 的外部终端中，把命令开头的 `orca` 换成 `orca-ide`，避免与 GNOME 的同名屏幕阅读器冲突。Windows 示例使用 PowerShell。企业微信自建应用需要公网 HTTPS 反向代理。WhatsApp 需要单独安装本机 SDK，详见[接入条件](im-wecom/README.md#新增渠道的接入条件)。
 
@@ -44,7 +46,9 @@ npm run build
 orca plugin install ./im-wecom --json
 ```
 
-核对来源与权限后，按 Orca 返回的提示完成安装。打开右侧栏 **IM for Orca**，选择渠道、关联的 Orca Bot 和访问范围即可。接入时无需配对。企业微信智能机器人可在「更多设置 → 访问设置 → 绑定本人身份」中通过私聊配对和本机确认[绑定主人](im-wecom/README.md#绑定企微机器人主人)。微信和 WhatsApp 默认仅扫码账号可用，Telegram 默认使用白名单，iMessage 仅允许白名单联系人。其他新接入默认开放支持的聊天和命令。可按需收窄为仅本人或白名单。不要向不可信用户开放高权限 Bot。
+核对来源与权限后，按 Orca 返回的提示完成安装。打开右侧栏 **IM for Orca**，选择渠道、关联的 Orca Bot 和访问范围即可。接入时无需配对。企业微信智能机器人可在「更多设置 → 访问设置 → 绑定本人身份」中通过私聊配对和本机确认[绑定主人](im-wecom/README.md#绑定企微机器人主人)。
+
+**v0.5.2 起，所有新接入默认使用白名单。** 微信、飞书、QQ 和 WhatsApp 扫码后，已验证的本人会自动加入私聊白名单。群聊白名单初始为空。其他用户需在「更多设置 → 访问设置」中明确添加。只有主动选择开放并保存后，其他人才能自由使用对应渠道。升级不会修改已有机器人的访问权限，请检查旧版的开放设置。
 
 [安装、升级、命令和权限说明](im-wecom/README.md)
 
@@ -70,7 +74,7 @@ orca plugin install ./im-wecom --json
 
 ## 本地开发
 
-`npm test` 会先构建插件，再运行测试。`im-wecom/worker.mjs` 和 `im-wecom/index.html` 由构建生成，不提交到 `main`。
+`npm test` 会先构建插件，再运行测试。`im-wecom/worker.mjs` 和 `im-wecom/index.html` 由构建生成，不提交到 `main`。发布包中的 `worker.mjs` 保留可读格式，便于在版本标签中直接审阅。
 
 ```sh
 npm ci --ignore-scripts
@@ -126,7 +130,7 @@ orca plugin test ./im-wecom
 
 [dsh-im 5.16.2](https://github.com/xmanrui/dsh-im/tree/c3fda553ae6b561623ac7e0454d4cc6b14ee48dd) 将消息接入 DeepSeek Harness。本项目沿用它的访问策略、批量输入和上下文增强模块，改编了渠道接入与面板交互。具体来源见[来源与许可](im-wecom/README.md#来源与许可)。
 
-| 对比项 | dsh-im 5.16.2 | IM for Orca 0.5.1 |
+| 对比项 | dsh-im 5.16.2 | IM for Orca 0.5.2 |
 | --- | --- | --- |
 | 运行环境 | DeepSeek Harness，支持 Desktop 和 Web | macOS、Windows、Linux 版 Orca 桌面端，通过本机 CLI 关联 Codex Bot |
 | 渠道 | 上游 README 列出 12 项，含企业微信自建应用和实验性 Matrix | macOS 支持 11 项，Windows 和 Linux 各 10 项，未接入实验性 Matrix |

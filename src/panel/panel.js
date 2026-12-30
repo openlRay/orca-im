@@ -84,10 +84,11 @@ function account(p) {
   </div></details>`
 }
 function accessSelector(hasOwner,value){
-  const modes=[['open',['weixin','wecomApp','imessage'].includes(channel)?'开放私聊（含命令）':'开放私聊和群聊（含命令）'],
-    ['allowlist',hasOwner?'仅本人私聊':'仅白名单']]
+  const modes=[['allowlist',hasOwner?'仅本人私聊':'仅白名单'],
+    ['open',['weixin','wecomApp','imessage'].includes(channel)?'开放私聊（含命令）':'开放私聊和群聊（含命令）']]
   return '<label class="dim-credentialField"><span>访问范围</span><select name="access">'+
-    options(modes,value || (['weixin','telegram','whatsapp'].includes(channel)?'allowlist':'open'))+'</select></label>'
+    options(modes,value==='open'?'open':'allowlist')+'</select></label>'+
+    (hasOwner?'':'<p class="note wide">白名单为空时不处理普通消息和命令。接入后可在「更多设置 → 访问设置」添加用户。</p>')
 }
 function render() {
   const nav=$('#channels')

@@ -1,6 +1,8 @@
-# IM for Orca 0.5.1 · 多渠道桌面插件
+# IM for Orca 0.5.2 · 多渠道桌面插件
 
 **简体中文** · [English](README.en.md)
+
+**非官方声明**　IM for Orca 是独立的社区插件，与企业微信（WeCom）、微信（WeChat）、飞书（Feishu）、钉钉（DingTalk）、QQ、Slack、Telegram、Discord、WhatsApp 和 Apple/iMessage 均无隶属关系，未获上述平台认可或背书。
 
 IM for Orca 脱胎于 [xmanrui 的 dsh-im](https://github.com/xmanrui/dsh-im)。我们复用并改编了它的渠道接入、访问策略和面板交互，将消息路由到本机的 Orca Bot 和专属会话。感谢原作者和社区的贡献。原项目采用 [MIT 许可证](LICENSE-dsh-im.txt)。
 
@@ -24,11 +26,13 @@ IM for Orca 脱胎于 [xmanrui 的 dsh-im](https://github.com/xmanrui/dsh-im)。
 | WhatsApp | 手机「已关联设备 → 关联设备」扫码，默认只响应自聊。 | WhatsApp JID |
 | iMessage（仅 macOS） | 登录 macOS「信息」，填写允许的完整国际手机号或 Apple ID 邮箱并勾选授权。 | 发送方手机号或邮箱 |
 
-扫码授权后选择 Orca Bot 和访问范围，点击「完成接入」。手动接入在填写凭据时选择，认证通过后自动上线。两种方式都无需私聊发送配对码。可发送 `/status` 核对连接。
+扫码授权后选择 Orca Bot 和访问范围，点击「完成接入」。手动接入在填写凭据时选择，认证通过后自动上线。两种方式都无需私聊发送配对码。请用已获命令权限的账号发送 `/status` 核对连接。
 
-**新接入默认权限与 dsh-im 一致。** 微信与 WhatsApp 默认仅扫码账号可用，Telegram 默认私聊和群聊均为白名单，iMessage 限白名单私聊。其余渠道默认开放支持的聊天与命令。请按使用范围选择「仅本人私聊」或「仅白名单」，不要向不可信用户开放高权限 Bot。
+**v0.5.2 起，所有新接入的私聊和群聊都默认使用白名单。** 未获准的用户无法向 Orca 下达任务或执行命令。微信、飞书、QQ 和 WhatsApp 扫码后，已验证的本人自动加入私聊白名单。群聊白名单初始为空。
 
-微信、飞书、QQ 和 WhatsApp 扫码时使用平台返回的用户标识作为本人身份。企业微信、钉钉扫码和各渠道手动接入均未提供本人标识，插件按私聊联系人和群聊分别建立会话，不会将首个发言者设为本人。此时选择白名单需在「更多设置 → 访问设置」中添加用户。白名单不授予敏感操作授权、本人文件回传或本人专属会话管理权限。
+其他接入方式不会将首位发言者设为本人。Telegram 可预填数字 ID，iMessage 必须指定白名单联系人。其余情况请先在「更多设置 → 访问设置」添加允许的用户和命令。企微智能机器人即使白名单为空也可以在本机发起本人绑定。白名单不会授予敏感操作授权、本人文件回传或本人专属会话管理权限。
+
+只有在接入时主动选择开放并完成接入，或在设置中主动切换访问方式并保存，才会向所有用户开放对应范围。iMessage 始终限白名单。**升级不改变已有权限**，请检查旧机器人的开放范围。不要向不可信用户开放高权限 Bot。
 
 - **飞书和钉钉** 默认使用实时进度卡片。飞书通过[消息卡片更新接口](https://open.feishu.cn/document/server-docs/im-v1/message-card/patch)更新原卡，钉钉通过 AI Card 流式接口更新同一实例。请确保应用有发送和更新卡片的权限。钉钉私聊缺少员工 ID 时回退到文字。
 - **微信、飞书、钉钉和 QQ** 支持文字和命令，菜单以文字显示。暂不接收附件、语音和引用。微信仅支持私聊，长回复按 1,800 字符分段。飞书、钉钉和 QQ 开启群聊访问后，还需在群内 @ 机器人。群聊和其他用户无法进行敏感操作授权。
@@ -132,4 +136,4 @@ Orca 当前 CLI 不提供聊天强制停止、原地清空、压缩、分叉或�
 
 ## 来源与许可
 
-iMessage 正文解析、各渠道接入逻辑、访问策略、上下文增强、批量输入、工具标记保护、企微卡片、界面、渠道图标和企微二维码请求流程复用或改编自 [dsh-im 5.16.2](https://github.com/xmanrui/dsh-im/tree/c3fda553ae6b561623ac7e0454d4cc6b14ee48dd)，版权及 MIT 许可见 LICENSE-dsh-im.txt。飞书扫码使用飞书 SDK 的 registerApp。钉钉设备授权、共享 AI Card 模板及流式更新流程参考 dsh-im 及其上游 dingtalk-openclaw-connector（MIT）。QQ 直接使用腾讯的绑定接口，参考 @tencent-connect/qqbot-connector 1.2.0 的协议，未打包该连接器。微信 iLink 协议参考腾讯 openclaw-weixin 2.4.6（MIT）。企微扫码请求顺序由该项目参考 @wecom/wecom-openclaw-cli 1.1.0（ISC）实现。直连 work.weixin.qq.com，不使用第三方代理。微信、QQ、Telegram、Discord 和 WhatsApp 图标使用 Simple Icons（CC0）路径，所有图标仅用于渠道识别，商标归权利人所有。SDK 及其他依赖见 THIRD-PARTY.txt。项目与腾讯、Orca 及 dsh-im 官方无隶属关系。
+iMessage 正文解析、各渠道接入逻辑、访问策略、上下文增强、批量输入、工具标记保护、企微卡片、界面、渠道图标和企微二维码请求流程复用或改编自 [dsh-im 5.16.2](https://github.com/xmanrui/dsh-im/tree/c3fda553ae6b561623ac7e0454d4cc6b14ee48dd)，版权及 MIT 许可见 LICENSE-dsh-im.txt。飞书扫码使用飞书 SDK 的 registerApp。钉钉设备授权、共享 AI Card 模板及流式更新流程参考 dsh-im 及其上游 dingtalk-openclaw-connector（MIT）。QQ 直接使用腾讯的绑定接口，参考 @tencent-connect/qqbot-connector 1.2.0 的协议，未打包该连接器。微信 iLink 协议参考腾讯 openclaw-weixin 2.4.6（MIT）。企微扫码请求顺序由该项目参考 @wecom/wecom-openclaw-cli 1.1.0（ISC）实现。直连 work.weixin.qq.com，不使用第三方代理。微信、QQ、Telegram、Discord 和 WhatsApp 图标使用 Simple Icons（CC0）路径，所有图标仅用于渠道识别，商标归权利人所有。SDK 及其他依赖见 THIRD-PARTY.txt。项目与 Orca 及 dsh-im 官方也无隶属关系。发布标签中的 `worker.mjs` 未压缩，可直接审阅。
