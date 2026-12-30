@@ -1,14 +1,14 @@
-# IM for Orca 0.4.3 · 多渠道桌面插件
+# IM for Orca 0.5.1 · 多渠道桌面插件
 
 **简体中文** · [English](README.en.md)
 
 IM for Orca 脱胎于 [xmanrui 的 dsh-im](https://github.com/xmanrui/dsh-im)。我们复用并改编了它的渠道接入、访问策略和面板交互，将消息路由到本机的 Orca Bot 和专属会话。感谢原作者和社区的贡献。原项目采用 [MIT 许可证](LICENSE-dsh-im.txt)。
 
-仅支持本机 macOS 桌面 Orca，应用位于 /Applications/Orca.app。GitHub 发布包已包含各渠道 SDK、二维码生成器、界面和桥接代码，可直接安装，无需另装依赖或配置自启服务。
+支持 macOS、Windows 和 Linux 上的本机 Orca 桌面端。macOS 显示 11 个渠道，其他两端显示 10 个，iMessage 仅限 macOS。GitHub 发布包包含二维码生成器、界面和桥接代码。仅 WhatsApp 需要额外安装本机 SDK。
 
 ## 接入渠道
 
-在右侧栏 **IM for Orca** 选择渠道，点击「扫码接入机器人」，使用对应的手机 App 扫描并核对授权。扫码期间请保持面板打开，取消或换码后旧二维码的结果不再用于本机绑定。已接入的机器人按渠道列出，切换渠道不会断开其他连接。请先停止同一机器人的其他客户端。
+在右侧栏 **IM for Orca** 选择渠道。支持扫码时点击「扫码接入机器人」，使用对应的手机 App 扫描并核对授权。令牌和本机账号使用「手动接入」。扫码期间请保持面板打开，取消或换码后旧二维码的结果不再用于本机绑定。已接入的机器人按渠道列出，切换渠道不会断开其他连接。请先停止同一机器人的其他客户端。
 
 | 渠道 | 准备与接入 | 用户标识 |
 | --- | --- | --- |
@@ -17,17 +17,42 @@ IM for Orca 脱胎于 [xmanrui 的 dsh-im](https://github.com/xmanrui/dsh-im)。
 | 飞书 | 飞书扫码创建应用，预设单聊、群聊 @ 和发送消息权限，自动识别扫码账号。手动接入时，在飞书开放平台为自建应用开启机器人。选择长连接订阅 `im.message.receive_v1`，开通接收单聊、群聊 @ 消息和发送消息权限，发布应用。手动填写 App ID 和 App Secret。 | open_id |
 | 钉钉 | 钉钉扫码完成设备授权，按提示创建机器人。手动接入时，在钉钉开放平台添加机器人，启用 Stream 模式并发布，填写 Client ID 和 Client Secret。 | senderStaffId，缺失时用 senderId |
 | QQ | 使用手机 QQ 扫码并授权，自动识别扫码账号。手动接入时，在 QQ 开放平台创建机器人，开启单聊和群聊 @ 消息事件。沙箱模式需先加入测试账号和群。填写 AppID 和 AppSecret。 | 私聊用 user_openid，群聊用 member_openid |
+| 企业微信自建应用 | 在企业微信后台创建应用，填写 Corp ID、AgentId、Secret、Token、EncodingAESKey。 | userid |
+| Slack | 开启 Socket Mode，填写同一应用的 Bot Token 和 App Token。 | Slack 用户 ID |
+| Telegram | 填写 @BotFather 生成的 Bot Token，可预填数字用户 ID。 | 数字 User ID |
+| Discord | 在 Developer Portal 创建 Bot 并填写 Bot Token。 | 数字用户 ID |
+| WhatsApp | 手机「已关联设备 → 关联设备」扫码，默认只响应自聊。 | WhatsApp JID |
+| iMessage（仅 macOS） | 登录 macOS「信息」，填写允许的完整国际手机号或 Apple ID 邮箱并勾选授权。 | 发送方手机号或邮箱 |
 
 扫码授权后选择 Orca Bot 和访问范围，点击「完成接入」。手动接入在填写凭据时选择，认证通过后自动上线。两种方式都无需私聊发送配对码。可发送 `/status` 核对连接。
 
-**新接入默认权限与 dsh-im 一致。** 微信默认仅扫码人私聊。企业微信、飞书、钉钉和 QQ 默认开放私聊、群聊和命令。请按使用范围选择「仅本人私聊」或「仅白名单」，不要向不可信用户开放高权限 Bot。
+**新接入默认权限与 dsh-im 一致。** 微信与 WhatsApp 默认仅扫码账号可用，Telegram 默认私聊和群聊均为白名单，iMessage 限白名单私聊。其余渠道默认开放支持的聊天与命令。请按使用范围选择「仅本人私聊」或「仅白名单」，不要向不可信用户开放高权限 Bot。
 
-微信、飞书、QQ 扫码时使用平台返回的用户标识作为本人身份。企业微信、钉钉扫码和各渠道手动接入均未提供本人标识，插件按私聊联系人和群聊分别建立会话，不会将首个发言者设为本人。此时选择白名单需在「更多设置 → 访问设置」中添加用户。白名单不授予敏感操作授权、本人文件回传或本人专属会话管理权限。
+微信、飞书、QQ 和 WhatsApp 扫码时使用平台返回的用户标识作为本人身份。企业微信、钉钉扫码和各渠道手动接入均未提供本人标识，插件按私聊联系人和群聊分别建立会话，不会将首个发言者设为本人。此时选择白名单需在「更多设置 → 访问设置」中添加用户。白名单不授予敏感操作授权、本人文件回传或本人专属会话管理权限。
 
 - **飞书和钉钉** 默认使用实时进度卡片。飞书通过[消息卡片更新接口](https://open.feishu.cn/document/server-docs/im-v1/message-card/patch)更新原卡，钉钉通过 AI Card 流式接口更新同一实例。请确保应用有发送和更新卡片的权限。钉钉私聊缺少员工 ID 时回退到文字。
 - **微信、飞书、钉钉和 QQ** 支持文字和命令，菜单以文字显示。暂不接收附件、语音和引用。微信仅支持私聊，长回复按 1,800 字符分段。飞书、钉钉和 QQ 开启群聊访问后，还需在群内 @ 机器人。群聊和其他用户无法进行敏感操作授权。
 - 微信通过 iLink 长轮询，凭据和续传游标由插件加密保存。飞书、钉钉和 QQ 使用长连接，无需配置公网回调。主动投递和超时补发受各平台权限、额度和回复时限限制，群聊投递请选择已有聊天。连接失效时请先核实凭据和平台设置。
 - **企业微信** 保留原有绑定、流式回复、附件和卡片能力。以下涉及旧终端导入、企微扫码、原地更新和文件回传的说明仅适用于企业微信。
+
+## 新增渠道的接入条件
+
+以下六个渠道从 v0.5.0 起支持文字收发和会话命令。Slack、Telegram 和 Discord 默认在原消息更新任务进度，可在「更多设置 → 通用」关闭。新增渠道不处理媒体附件。请先限制外部访问，再用低权限 Bot 发送 `/status` 和普通文字测试。
+
+- **企业微信自建应用**。准备应用凭据，设置企业可信出口 IP。连接后，展开卡片查看 `http://127.0.0.1:18799/im/wecom/…`。仅将该路径通过自己的 HTTPS 反向代理对外提供，保留查询参数和请求体，在后台「接收消息」中填写公网 HTTPS 地址及同一 Token 和 EncodingAESKey。插件仅监听本机回环地址，支持 GET 验证及加密的 XML、JSON 文本回调。请保持系统时钟准确。只有私聊，回复按 2,048 个 UTF-8 字节分段。连通平台 API 不代表公网回调已经验证。
+- **Slack**。为 App Token（`xapp-`）授予 `connections:write`，为 Bot Token（`xoxb-`）授予 `chat:write`、`im:history`、`app_mentions:read`，订阅 `message.im` 和 `app_mention`，安装到工作区并邀请机器人进入频道。仅响应真人私聊和频道 @，频道内按讨论串隔离。
+- **Telegram**。使用 Bot API 长轮询，同一令牌不要同时运行其他轮询客户端。若配置了 Webhook，请先自行停用，插件不会删除它。首次连接跳过积压更新。未在白名单中的用户可私聊 `/start` 获取自己的 ID，在「访问设置」分别配置私聊和群成员。群内使用 @、`/status@机器人用户名` 或回复机器人。论坛话题独立处理。
+- **Discord**。启用 Message Content Intent，邀请机器人并授予查看频道、发送消息、创建公开讨论串和在讨论串发送消息的权限。私信直接对话，服务器文字频道 @ 后会为普通问题创建讨论串，机器人创建的讨论串内可直接继续。无法创建时在原频道回答。
+- **WhatsApp**。使用非官方 WhatsApp Web 客户端，建议专用账号。插件仅在接入这个渠道时从 `~/orca-im/node_modules` 加载 `@whiskeysockets/baileys@7.0.0-rc14`。按本项目默认路径安装源码依赖即可。仅安装了 GitHub 插件时，可在可信本机目录执行 `npm install --prefix "$HOME/orca-im" --no-save --ignore-scripts @whiskeysockets/baileys@7.0.0-rc14`。请保护该目录，不要让不可信用户写入。扫码时保持面板打开，过期后重新生成。群聊需 @ 或回复已关联账号。设备状态加密存放在 `~/orca-im/.local/wa-*`，密钥由 Orca 保存。移除后请在手机端检查并解除设备关联。
+- **iMessage**。每个 macOS 用户仅接入一个本机身份。开启前确认愿意让 Orca 读取本机新到的 iMessage 私聊并以本人身份回复。按 macOS 提示授予完全磁盘访问及自动化控制「信息」的权限。启用后从当前最新记录开始，只读查询本机 `chat.db`，忽略历史、群聊和自己的回复。仅将白名单内的文字交给 Bot。回复带有机器人标记，断开期间的消息不会补发。
+
+## 系统与 CLI
+
+插件优先使用 Orca 为当前实例提供的 `ORCA_CLI_COMMAND` 和用户配置目录。通常无需手动设置。若宿主未提供启动器，会检查 Orca 的命令目录和本机 `PATH`。若宿主指定的文件已不存在，请重启 Orca 或在设置中修复命令行工具，避免连接到另一份安装。
+
+- **macOS** 使用 `orca`，支持自定义应用位置。
+- **Windows** 使用原生 `orca.exe`，不经 `cmd.exe` 拼接消息。安装示例可在 PowerShell 执行，`~/orca-im` 对应当前用户目录下的 `orca-im`。本地数据需要 NTFS 和 Windows PowerShell 的 ACL 检查权限。
+- **Linux** 在 Orca 终端外使用 `orca-ide` 替换下方命令开头的 `orca`。AppImage 用户可在 Orca 设置中安装 CLI。若密钥库不可用，先启用并解锁 GNOME Keyring 或 KWallet，再重启 Orca。插件不会使用明文凭据回退。
 
 ## 安装
 
@@ -39,11 +64,21 @@ orca plugin install openlRay/orca-im --json
 
 这是社区插件，以当前用户权限运行。核对仓库、版本和权限后，按 Orca 的审批提示操作。新安装请打开右侧栏 **IM for Orca**。GitHub 版与本地目录版的凭据和配置独立，已有本地绑定请继续使用原安装方式，避免同时连接同一机器人。
 
-从源码安装时，使用 Node.js 22 在仓库根目录执行 `npm ci --ignore-scripts && npm run build`，再执行 `orca plugin install ./im-wecom --json`。请本人核对 Orca 列出的权限、目录和指纹，若同意再执行其返回的审批命令。修改文件会改变指纹。打开右侧栏 IM for Orca，也可用命令 `orca plugin open local.im-wecom --panel wecom --json`。
+从源码安装时，使用 Node.js 22.18 或更高版本在仓库根目录执行 `npm ci --ignore-scripts && npm run build`，再执行 `orca plugin install ./im-wecom --json`。请本人核对 Orca 列出的权限、目录和指纹，若同意再执行其返回的审批命令。修改文件会改变指纹。打开右侧栏 IM for Orca，也可用命令 `orca plugin open local.im-wecom --panel wecom --json`。
 
-- trusted-worker 以当前系统用户身份执行 Node 代码，能执行本机 CLI、访问文件和网络。插件运行 Orca 的 bot list/chats、agent models/show/launch/read/send/wait、chat rename 和 plugin open，并通过 lsof、ps 核查旧进程。
-- storage:own 只保存自动恢复用的机器人标识摘要。secrets:own 通过 Orca 的系统钥匙串保护保存机器人及会话映射、主人和 Secret。保护不可用时拒绝连接。绑定和去重目录默认为 `~/orca-im/.local`，已有 `~/wecom-orca-bridge/.local` 的安装继续沿用旧目录，复用原有权限检查和 SHA-256 文件去重。移除接入不删除原终端绑定、去重记录或企微平台机器人。
+- trusted-worker 以当前系统用户身份执行 Node 代码，能执行本机 CLI、访问文件和网络。插件运行 Orca 的 bot list/chats、agent models/show/launch/read/send/wait、chat rename 和 plugin open，在 macOS 通过 lsof、ps 核查旧桥接进程，在 Windows 和 Linux 分别通过命名管道和抽象套接字避免本项目客户端重复连接同一企微机器人。
+- storage:own 只保存自动恢复用的机器人标识摘要。secrets:own 通过 Orca 的系统密钥库保护保存机器人及会话映射、主人和 Secret。保护不可用时拒绝连接。绑定和去重目录默认为 `~/orca-im/.local`，已有 `~/wecom-orca-bridge/.local` 的安装继续沿用旧目录，复用原有权限检查和 SHA-256 文件去重。移除接入不删除原终端绑定、去重记录或企微平台机器人。
 - 状态栏令 worker 在启用期间常驻。未配置时不连接任何渠道。已认证并完成绑定的连接在下次 Orca 启动时恢复。主动断开或其他客户端接管后不会自动抢回。请勿同时运行其他同机器人客户端。
+
+## 绑定企微机器人主人
+
+仅适用于尚未绑定主人的企业微信智能机器人。扫码或手动接入后，无需移除机器人，也不用重新输入 Secret。企业微信自建应用不支持此操作。
+
+1. 展开在线机器人，在「更多设置 → 访问设置」核对私聊和群聊的开放范围，先保存已有修改，再点击「绑定本人身份」。
+2. 复制整行配对码，用本人企微账号私聊该机器人，只发送这一行。不要转发、引用或发到群里。
+3. 回到本机核对收到的 `userid`，确认是刚才自己发送的账号，再点「确认绑定为主人」。发送和确认均须在生成配对码后两分钟内完成。账号不符时请取消配对。断线、重新生成或关闭设置会使旧码失效。
+
+即使白名单为空也能配对。绑定后沿用本人的私聊会话，没有会话时自动创建。本人私聊可进入任务模式、通过单次授权确认敏感操作、回传文件和管理本人会话。群聊、其他联系人和 Orca 的权限与审批策略保持不变。已绑定的主人不能通过此入口覆盖。
 
 ## 企微切换和回退
 
@@ -97,4 +132,4 @@ Orca 当前 CLI 不提供聊天强制停止、原地清空、压缩、分叉或�
 
 ## 来源与许可
 
-微信 iLink 请求流程、飞书、钉钉和 QQ 接入逻辑、访问策略、上下文增强、批量输入、工具标记保护、企微卡片、界面、渠道图标和企微二维码请求流程复用或改编自 [dsh-im 5.16.2](https://github.com/xmanrui/dsh-im/tree/c3fda553ae6b561623ac7e0454d4cc6b14ee48dd)，版权及 MIT 许可见 LICENSE-dsh-im.txt。飞书扫码使用飞书 SDK 的 registerApp。钉钉设备授权、共享 AI Card 模板及流式更新流程参考 dsh-im 及其上游 dingtalk-openclaw-connector（MIT）。QQ 直接使用腾讯的绑定接口，参考 @tencent-connect/qqbot-connector 1.2.0 的协议，未打包该连接器。微信 iLink 协议参考腾讯 openclaw-weixin 2.4.6（MIT）。企微扫码请求顺序由该项目参考 @wecom/wecom-openclaw-cli 1.1.0（ISC）实现。直连 work.weixin.qq.com，不使用第三方代理。微信和 QQ 图标使用 Simple Icons（CC0）路径，所有图标仅用于渠道识别，商标归权利人所有。SDK 及其他依赖见 THIRD-PARTY.txt。项目与腾讯、Orca 及 dsh-im 官方无隶属关系。
+iMessage 正文解析、各渠道接入逻辑、访问策略、上下文增强、批量输入、工具标记保护、企微卡片、界面、渠道图标和企微二维码请求流程复用或改编自 [dsh-im 5.16.2](https://github.com/xmanrui/dsh-im/tree/c3fda553ae6b561623ac7e0454d4cc6b14ee48dd)，版权及 MIT 许可见 LICENSE-dsh-im.txt。飞书扫码使用飞书 SDK 的 registerApp。钉钉设备授权、共享 AI Card 模板及流式更新流程参考 dsh-im 及其上游 dingtalk-openclaw-connector（MIT）。QQ 直接使用腾讯的绑定接口，参考 @tencent-connect/qqbot-connector 1.2.0 的协议，未打包该连接器。微信 iLink 协议参考腾讯 openclaw-weixin 2.4.6（MIT）。企微扫码请求顺序由该项目参考 @wecom/wecom-openclaw-cli 1.1.0（ISC）实现。直连 work.weixin.qq.com，不使用第三方代理。微信、QQ、Telegram、Discord 和 WhatsApp 图标使用 Simple Icons（CC0）路径，所有图标仅用于渠道识别，商标归权利人所有。SDK 及其他依赖见 THIRD-PARTY.txt。项目与腾讯、Orca 及 dsh-im 官方无隶属关系。

@@ -1,9 +1,10 @@
 import { createInterface } from 'node:readline/promises'
 import { Writable } from 'node:stream'
 import { createHash, randomBytes } from 'node:crypto'
-import { existsSync, mkdirSync, lstatSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { WSClient, WSAuthFailureError } from '@wecom/aibot-node-sdk'
-import { agent, bridge, checkDedicatedChat, matchesPair, pairCandidate, validConfig, validTarget } from './bridge.js'
+import { checkLocal, privateDirectory, reserveBot } from './src/orca/platform.js'
+import { agent, bridge, checkDedicatedChat, matchesPair, pairCandidate, validConfig, validTarget } from './src/orca/bridge.js'
 
 process.umask(0o077)
 process.chdir(import.meta.dirname)
@@ -13,11 +14,6 @@ const pairing = pairStart || process.argv[2] === 'pair'
 const mode = ['readonly', 'task'].includes(process.argv[2]) ? process.argv[2] : undefined
 const noop = () => {}
 const display = text => JSON.stringify(text).replace(/[\p{Cf}\p{Cc}\p{Zl}\p{Zp}]/gu, '�')
-
-function check(path, dir) {
-  const stat = lstatSync(path)
-  if (!(dir ? stat.isDirectory() : stat.isFile()) || stat.uid !== process.getuid() || (stat.mode & 0o077)) throw Error()
-}
 
 function claim(id) {
   const path = '.local/' + createHash('sha256').update(id).digest('hex')
@@ -32,8 +28,7 @@ function claim(id) {
 
 async function main() {
   if (!process.stdin.isTTY || !process.stdout.isTTY || (process.argv[2] && !pairing && !mode)) throw Error()
-  mkdirSync('.local', { recursive: true })
-  check('.local', true)
+  privateDirectory('.local')
   const terminal = createInterface({
     input: process.stdin, terminal: true, historySize: 0,
     output: new Writable({ write(chunk, encoding, done) { done() } })
@@ -61,7 +56,7 @@ async function main() {
     const owner = pairStart ? undefined : await hidden('从可信通讯录核实的本人 userid')
     config = { session, botId, owner }
   } else {
-    check(file, false)
+    checkLocal(file, false)
     config = JSON.parse(readFileSync(file, 'utf8'))
   }
   if (!(pairStart ? validTarget(config) : validConfig(config))) throw Error()
@@ -76,6 +71,7 @@ async function main() {
     if (await hidden('已在本机核实上述条件，输入 ' + code + ' 开启本次免确认') !== code) throw Error()
   }
   const secret = await hidden('Bot Secret')
+  await reserveBot(config.botId)
   const client = new WSClient({
     botId: config.botId, secret, maxReconnectAttempts: -1,
     logger: { debug: noop, info: noop, warn: noop, error: noop }
@@ -161,7 +157,7 @@ async function main() {
   client.connect()
 }
 
-main().catch(() => {
-  console.error('启动失败，请检查本机交互终端、绑定、文件权限及 Orca 会话')
+main().catch(error => {
+  console.error(error.code==='CLI'?error.message:error.code==='EADDRINUSE'?'该企微机器人已有客户端连接。':'启动失败，请检查本机交互终端、绑定、文件权限及 Orca 会话')
   process.exit(1)
 })
