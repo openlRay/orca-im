@@ -388,7 +388,7 @@ test('检查连接不自动外发，需明确确认且目标保持不变',async(
   assert.equal(outbound.length,0)
   assert.equal((await m.send('testMessage',{...input,confirmed:true,destination:'other'})).error,'CHANGED')
   assert.equal((await m.send('testMessage',{...input,confirmed:true})).delivered,true)
-  assert.deepEqual(outbound,[[owner,{msgtype:'markdown',markdown:{content:'Orca IM 连接测试成功'}}]])
+  assert.deepEqual(outbound,[[owner,{msgtype:'markdown',markdown:{content:'IM for Orca 连接测试成功'}}]])
   m.dispose()
 })
 

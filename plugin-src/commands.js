@@ -61,7 +61,7 @@ export async function command(text,{room,frame,ws,profile,route,run,call,saveRou
   }
   switch(cmd.toLowerCase()){
     case '/help':return help
-    case '/version':return 'Orca IM 0.3.2'
+    case '/version':return 'IM for Orca 0.3.3'
     case '/status':return [profile.name+' · 在线',profile.orcaName,current?.title || '尚未创建会话',modelLabel(current),
       room.active?'处理中 '+room.active+' 条':'空闲'].join('\n')
     case '/workspace':case '/workspaces':case '/workspacelist':case '/ws':case '/wsl':

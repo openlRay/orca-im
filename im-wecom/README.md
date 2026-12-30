@@ -1,4 +1,4 @@
-# Orca IM 0.3.2 · 企业微信
+# IM for Orca 0.3.3 · 企业微信
 
 仅支持本机 macOS 桌面 Orca，应用位于 /Applications/Orca.app。此目录可直接安装，已包含 WebSocket SDK、二维码生成器、界面和桥接代码。无需另装依赖或配置自启服务。
 
@@ -7,12 +7,12 @@
 从 GitHub 安装发布版：
 
 ```sh
-orca plugin install openlRay/orca-im@v0.3.2 --json
+orca plugin install openlRay/orca-im@v0.3.3 --json
 ```
 
-这是社区插件，以当前用户权限运行。核对仓库、版本和权限后，按 Orca 的审批提示操作。新安装请打开右侧栏 **Orca IM**。GitHub 版与本地目录版的凭据和配置独立，已有本地绑定请继续使用原安装方式，避免同时连接同一机器人。
+这是社区插件，以当前用户权限运行。核对仓库、版本和权限后，按 Orca 的审批提示操作。新安装请打开右侧栏 **IM for Orca**。GitHub 版与本地目录版的凭据和配置独立，已有本地绑定请继续使用原安装方式，避免同时连接同一机器人。
 
-仅本地版在源码仓库根目录执行 `orca plugin install ./im-wecom --json`。请本人核对 Orca 列出的权限、目录和指纹，若同意再执行其返回的审批命令。修改文件会改变指纹。打开右侧栏 Orca IM，也可用命令 `orca plugin open local.im-wecom --panel wecom --json`。
+仅本地版在源码仓库根目录执行 `orca plugin install ./im-wecom --json`。请本人核对 Orca 列出的权限、目录和指纹，若同意再执行其返回的审批命令。修改文件会改变指纹。打开右侧栏 IM for Orca，也可用命令 `orca plugin open local.im-wecom --panel wecom --json`。
 
 - trusted-worker 以当前系统用户身份执行 Node 代码，能执行本机 CLI、访问文件和网络。插件运行 Orca 的 bot list/chats、agent models/show/launch/read/send/wait、chat rename 和 plugin open，并通过 lsof、ps 核查旧进程。
 - storage:own 只保存自动恢复用的机器人标识摘要。secrets:own 通过 Orca 的系统钥匙串保护保存机器人及会话映射、主人和 Secret。保护不可用时拒绝连接。绑定和去重目录默认为 `~/orca-im/.local`，已有 `~/wecom-orca-bridge/.local` 的安装继续沿用旧目录，复用原有权限检查和 SHA-256 文件去重。移除接入不删除原终端绑定、去重记录或企微平台机器人。

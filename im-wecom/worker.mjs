@@ -29351,7 +29351,7 @@ async function command(text, { room, frame, ws, profile, route, run: run3, call,
     case "/help":
       return help;
     case "/version":
-      return "Orca IM 0.3.2";
+      return "IM for Orca 0.3.3";
     case "/status":
       return [
         profile.name + " \xB7 \u5728\u7EBF",
@@ -30009,7 +30009,7 @@ async function start(orca, {
         if (!outbound || state !== "online" || !client?.isConnected) return { error: "NETWORK" };
         if (!lastDirect || destination !== hash(lastDirect)) return { error: "CHANGED" };
         try {
-          await outbound.send(lastDirect, "Orca IM \u8FDE\u63A5\u6D4B\u8BD5\u6210\u529F");
+          await outbound.send(lastDirect, "IM for Orca \u8FDE\u63A5\u6D4B\u8BD5\u6210\u529F");
           return { delivered: true };
         } catch {
           return { error: "DELIVERY" };
@@ -30259,7 +30259,7 @@ async function activate(orca) {
     try {
       await run2(cli, ["plugin", "open", installedKey(import.meta.url), "--panel", "wecom", "--environment", "local", "--json"]);
     } catch {
-      return "\u8BF7\u4ECE\u53F3\u4FA7\u8FB9\u680F\u6253\u5F00 Orca IM";
+      return "\u8BF7\u4ECE\u53F3\u4FA7\u8FB9\u680F\u6253\u5F00 IM for Orca";
     }
   });
   dispose = await start(orca);

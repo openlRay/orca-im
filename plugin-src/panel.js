@@ -255,7 +255,7 @@ document.addEventListener('click',e=>{
       if(!reply.testTarget)return
       const dialog=$('#testMessage')
       const p=reply.profiles.find(item=>item.key===key)
-      $('#testRecipient').textContent='是否通过「'+p.name+'」向最近私聊账号 '+p.lastDirect+' 发送「Orca IM 连接测试成功」？'
+      $('#testRecipient').textContent='是否通过「'+p.name+'」向最近私聊账号 '+p.lastDirect+' 发送「IM for Orca 连接测试成功」？'
       dialog.returnValue=''
       dialog.onclose=()=>{
         if(dialog.returnValue==='send')work(async()=>{

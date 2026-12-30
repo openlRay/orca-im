@@ -268,7 +268,7 @@ export async function start(orca, {
       if(op==='testMessage' && saved(key) && confirmed===true){
         if(!outbound || state!=='online' || !client?.isConnected)return {error:'NETWORK'}
         if(!lastDirect || destination!==hash(lastDirect))return {error:'CHANGED'}
-        try{await outbound.send(lastDirect,'Orca IM 连接测试成功');return {delivered:true}}catch{return {error:'DELIVERY'}}
+        try{await outbound.send(lastDirect,'IM for Orca 连接测试成功');return {delivered:true}}catch{return {error:'DELIVERY'}}
       }
       if(op==='deliver' && saved(key) && confirmed===true){
         if(!outbound || state!=='online')return {error:'NETWORK'}
@@ -464,7 +464,7 @@ let dispose
 export default async function activate(orca) {
   orca.commands.register('im.open',async () => {
     try { await run(cli,['plugin','open',installedKey(import.meta.url),'--panel','wecom','--environment','local','--json']) }
-    catch { return '请从右侧边栏打开 Orca IM' }
+    catch { return '请从右侧边栏打开 IM for Orca' }
   })
   dispose = await start(orca)
 }

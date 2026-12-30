@@ -7,10 +7,10 @@
 适用于 macOS 和安装在 `/Applications/Orca.app` 的 Orca 桌面端。从 GitHub 安装发布版：
 
 ```sh
-orca plugin install openlRay/orca-im@v0.3.2 --json
+orca plugin install openlRay/orca-im@v0.3.3 --json
 ```
 
-这是社区插件，以当前用户权限运行。核对仓库、版本和权限后，按 Orca 的审批提示操作。新安装请打开右侧栏 **Orca IM**。GitHub 版与本地目录版的凭据和配置独立，已有本地绑定请继续使用原安装方式，避免同时连接同一机器人。
+这是社区插件，以当前用户权限运行。核对仓库、版本和权限后，按 Orca 的审批提示操作。新安装请打开右侧栏 **IM for Orca**。GitHub 版与本地目录版的凭据和配置独立，已有本地绑定请继续使用原安装方式，避免同时连接同一机器人。
 
 从源码安装本地版：
 
@@ -20,7 +20,7 @@ cd ~/orca-im
 orca plugin install ./im-wecom --json
 ```
 
-核对来源与权限后，按 Orca 返回的提示完成安装。打开右侧栏 **Orca IM** 扫码或手动接入，在本人配对确认页选择访问范围。新绑定默认预选开放私聊、群聊及命令，个人使用请选「仅本人私聊」。不要向不可信用户开放高权限 Bot。
+核对来源与权限后，按 Orca 返回的提示完成安装。打开右侧栏 **IM for Orca** 扫码或手动接入，在本人配对确认页选择访问范围。新绑定默认预选开放私聊、群聊及命令，个人使用请选「仅本人私聊」。不要向不可信用户开放高权限 Bot。
 
 [安装、升级、命令和权限说明](im-wecom/README.md)
 

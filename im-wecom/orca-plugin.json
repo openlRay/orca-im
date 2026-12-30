@@ -1,8 +1,8 @@
 {
   "manifestVersion": 2,
   "id": "im-wecom",
-  "name": "Orca IM",
-  "version": "0.3.2",
+  "name": "IM for Orca",
+  "version": "0.3.3",
   "author": {"name":"openlRay","url":"https://github.com/openlRay"},
   "license": "MIT",
   "repository": "https://github.com/openlRay/orca-im",
@@ -12,9 +12,9 @@
   "pluginApi": 1,
   "main": "worker.mjs",
   "contributes": {
-    "panels": [{"id":"wecom","title":"Orca IM","icon":"bot","entry":"index.html","ui":"html"}],
-    "commands": [{"id":"im.open","title":"打开 Orca IM · 企业微信"}],
-    "statusBarItems": [{"id":"im","icon":"bot","text":"企微","tooltip":"打开 Orca IM","command":"im.open"}]
+    "panels": [{"id":"wecom","title":"IM for Orca","icon":"bot","entry":"index.html","ui":"html"}],
+    "commands": [{"id":"im.open","title":"打开 IM for Orca · 企业微信"}],
+    "statusBarItems": [{"id":"im","icon":"bot","text":"企微","tooltip":"打开 IM for Orca","command":"im.open"}]
   },
   "capabilities": [{"kind":"storage:own"},{"kind":"secrets:own"}]
 }
