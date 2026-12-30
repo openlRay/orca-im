@@ -1,0 +1,54 @@
+{
+  "manifestVersion": 2,
+  "id": "im-wecom",
+  "name": "IM for Orca",
+  "version": "0.4.3",
+  "author": {
+    "name": "openlRay",
+    "url": "https://github.com/openlRay"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/openlRay/orca-im",
+  "description": "企业微信、微信、飞书、钉钉和 QQ · 独立绑定 Orca Bot 与会话",
+  "engines": {
+    "orca": ">=1.4.248"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "worker.mjs",
+  "contributes": {
+    "panels": [
+      {
+        "id": "wecom",
+        "title": "IM for Orca",
+        "icon": "bot",
+        "entry": "index.html",
+        "ui": "html"
+      }
+    ],
+    "commands": [
+      {
+        "id": "im.open",
+        "title": "打开 IM for Orca"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "im",
+        "icon": "bot",
+        "text": "IM for Orca",
+        "tooltip": "打开 IM for Orca",
+        "command": "im.open"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "storage:own"
+    },
+    {
+      "kind": "secrets:own"
+    }
+  ],
+  "publisher": "openlray"
+}
