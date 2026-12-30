@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {createHash,randomUUID} from 'node:crypto'
+import {execFileSync} from 'node:child_process'
 import {mkdtempSync,readFileSync,rmSync,chmodSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
@@ -90,13 +91,17 @@ for(const platform of ['darwin','linux','win32'])test(platform+' 面板、后台
   assert.ok(nav.querySelector('[data-channel=whatsapp]'))
 })
 
-test('私有目录创建和权限检查，拒绝宽松的 Unix 权限',t=>{
+test('私有目录创建和权限检查，拒绝其他用户可读的目录',t=>{
   const root=mkdtempSync(join(tmpdir(),'orca im-'))
   t.after(()=>rmSync(root,{recursive:true,force:true}))
   const dir=join(root,'用户 数据')
   privateDirectory(dir)
   checkLocal(dir,true)
-  if(process.platform!=='win32'){
+  if(process.platform==='win32'){
+    const icacls=join(process.env.SystemRoot,'System32','icacls.exe')
+    execFileSync(icacls,[dir,'/grant','*S-1-1-0:(R)'],{windowsHide:true})
+    assert.throws(()=>checkLocal(dir,true),{status:1})
+  }else{
     chmodSync(dir,0o755)
     assert.throws(()=>checkLocal(dir,true))
   }

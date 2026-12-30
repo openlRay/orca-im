@@ -17,19 +17,24 @@ function executable(file){
   }catch{return false}
 }
 
+function systemEnv(platform,source){
+  const env={}
+  for(const [key,value] of Object.entries(source)){
+    const name=platform==='win32'?key.toUpperCase():key
+    if(name==='PATH')env.PATH=value
+    else if(systemKeys.has(name))env[key]=value
+  }
+  return env
+}
+
 export function cliLaunch(platform=process.platform,source=process.env,available=executable){
   const windows=platform==='win32'
   const path=windows?win32:posix
-  const env={}
-  let search=''
-  for(const [key,value] of Object.entries(source)){
-    const name=windows?key.toUpperCase():key
-    if(name==='PATH')search=value
-    else if(systemKeys.has(name))env[key]=value
-  }
+  const env=systemEnv(platform,source)
   const absolute=file=>path.isAbsolute(file) && (!windows || path.parse(file).root.length>1)
-  const dirs=search.split(path.delimiter).filter(absolute)
+  const dirs=(env.PATH || '').split(path.delimiter).filter(absolute)
   if(dirs.length)env.PATH=dirs.join(path.delimiter)
+  else delete env.PATH
   const command=source.ORCA_CLI_COMMAND
   // 优先跟随启动插件的 Orca 实例。Windows 不经 cmd.exe 转发聊天正文。
   const candidates=[]
@@ -77,7 +82,8 @@ $rules=$acl.GetAccessRules($true,$true,[System.Security.Principal.SecurityIdenti
 if ($rules.Count -eq 0) {exit 1}
 foreach ($rule in $rules) {
   if ($rule.AccessControlType -eq 'Allow' -and $rule.IdentityReference.Value -notin $trusted) {exit 1}
-}`
+}
+exit 0`
 
 export function checkLocal(file,directory,created=false){
   const st=lstatSync(file)
@@ -85,9 +91,11 @@ export function checkLocal(file,directory,created=false){
   if(process.platform==='win32'){
     const root=process.env.SystemRoot
     const powershell=win32.join(root,'System32','WindowsPowerShell','v1.0','powershell.exe')
-    execFileSync(powershell,['-NoProfile','-NonInteractive','-Command',aclCheck],{
-      env:{SystemRoot:root,WINDIR:root,IM_CHECK_PATH:resolve(file),IM_NEW_DIR:created?'1':'0'},
-      timeout:10000,windowsHide:true,stdio:'ignore'
+    // 保留 PowerShell 启动所需的系统和用户目录，通过空管道显式结束输入。
+    const env=systemEnv('win32',process.env)
+    execFileSync(powershell,['-NoLogo','-NoProfile','-NonInteractive','-Command',aclCheck],{
+      env:{...env,SystemRoot:root,WINDIR:root,IM_CHECK_PATH:resolve(file),IM_NEW_DIR:created?'1':'0'},
+      timeout:10000,windowsHide:true,input:'',stdio:'pipe'
     })
   }else if(st.uid!==process.getuid() || (st.mode&0o077))throw Error()
   return st
