@@ -1,5 +1,7 @@
 # orca-im
 
+**简体中文** · [English](im-wecom/README.en.md)
+
 IM for Orca 脱胎于 [xmanrui 的 dsh-im](https://github.com/xmanrui/dsh-im)。我们复用并改编了它的渠道接入、访问策略和面板交互，将消息路由到本机的 Orca Bot 和专属会话。感谢原作者和社区的贡献。原项目采用 [MIT 许可证](im-wecom/LICENSE-dsh-im.txt)。
 
 桌面插件可同时连接多个机器人，每个机器人独立选择 Orca Bot。不同机器人、私聊和群聊各自使用独立会话，同一群内共享上下文。
@@ -8,11 +10,11 @@ IM for Orca 脱胎于 [xmanrui 的 dsh-im](https://github.com/xmanrui/dsh-im)。
 | --- | --- | --- |
 | 企业微信 | 扫码或 Bot ID + Secret | 私聊、群聊、流式回复、卡片和附件 |
 | 微信 | 微信扫码授权 iLink | 文字私聊，长回复分段发送 |
-| 飞书 | 扫码或 App ID + App Secret | 文字私聊、群聊 @ 机器人 |
-| 钉钉 | 扫码或 Client ID + Client Secret | 文字私聊、群聊 @ 机器人 |
+| 飞书 | 扫码或 App ID + App Secret | 文字私聊、群聊 @ 机器人、实时进度卡片 |
+| 钉钉 | 扫码或 Client ID + Client Secret | 文字私聊、群聊 @ 机器人、AI Card 流式更新 |
 | QQ | 扫码或 AppID + AppSecret | 文字私聊、群聊 @ 机器人 |
 
-新增四个渠道支持会话命令和最终文字回复。具体配置见[各渠道接入说明](im-wecom/README.md#接入渠道)。
+从 v0.4.3 起，飞书和钉钉默认在同一张卡片中显示排队状态、耗时、工具调用次数和最终答复。关闭「更多设置 → 通用 → 用卡片显示任务进度和结果」可切回纯文字。飞书语音暂未接入。具体配置见[各渠道接入说明](im-wecom/README.md#接入渠道)。
 
 ## 桌面插件
 
@@ -91,6 +93,18 @@ orca plugin test ./im-wecom
 - Bot Secret 仅驻留进程内存，关闭 SDK 日志，不写凭证到参数、配置或日志。不要在聊天中输入任何秘密。逐条确认时终端显示请求。请求会短暂出现在 Orca CLI 参数中，并进入模型及会话历史。保护终端和本机账号。绑定信息保存在 `.local/binding.json`（0600），目录 0700。换绑时先停机，本机核实后移走绑定文件并重新配对，换人务必另建空白会话。
 - 使用 [WecomTeam 官方 SDK](https://github.com/WecomTeam/aibot-node-sdk) 的 message.text 和 replyStream，网络中断由 SDK 自动重连，被顶替或认证失败耗尽则退出。输入最多 6000 字节，回复最多 4000 字节。每个 msgid 的 SHA-256 摘要以空文件独占创建，重启仍去重，文件随消息数增长。拒绝、异常、进程中断后不重发，需本人重新提问。
 - 固定本机 Orca CLI，execFile 参数数组调用，不经 shell 拼接。按序 send → wait（任务模式 600 秒，其他模式 120 秒）→ read。只接受同一会话、同一回执、独占成功轮次、完整提问和同标记末条助手回复。无法确认、截断、模型漏标记或超时只尝试在原消息提示状态，不展示未核实的内容。超时不会取消 Orca 后台工作，需在本机检查会话后再继续。断线或回执丢失时无法保证客户端收到结束帧，不另发消息。
+
+## 与 dsh-im 的关系
+
+[dsh-im 5.16.2](https://github.com/xmanrui/dsh-im/tree/c3fda553ae6b561623ac7e0454d4cc6b14ee48dd) 将消息接入 DeepSeek Harness。本项目沿用它的访问策略、批量输入和上下文增强模块，改编了渠道接入与面板交互。具体来源见[来源与许可](im-wecom/README.md#来源与许可)。
+
+| 对比项 | dsh-im 5.16.2 | IM for Orca 0.4.3 |
+| --- | --- | --- |
+| 运行环境 | DeepSeek Harness，支持 Desktop 和 Web | macOS 上的 Orca 桌面端，通过本机 CLI 关联 Codex Bot |
+| 渠道 | 上游 README 列出 12 项，含企业微信自建应用和实验性 Matrix | 支持上表中的 5 项。企业微信使用智能机器人 |
+| 飞书和钉钉 | 飞书支持实时过程卡和可选语音交互，钉钉支持 AI Card 流式回复 | 飞书实时进度卡片、钉钉 AI Card 流式更新。两者均可切回纯文字 |
+
+本项目独立维护。插件按聊天建立专属会话，核对 Bot 归属和任务回执后再发送回复。凭据由 Orca 加密存储。
 
 ## 许可
 

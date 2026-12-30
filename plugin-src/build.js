@@ -13,7 +13,7 @@ for (const path of Object.keys(result.metafile.inputs)) {
 }
 const mit = read('im-wecom/LICENSE-dsh-im.txt').split('Permission is hereby granted')[1]
 let notices = 'Weixin iLink (openclaw-weixin 2.4.6) MIT\nCopyright (c) Tencent\n\nPermission is hereby granted'+mit+'\n'
-notices += 'DingTalk device authorization (dingtalk-openclaw-connector) MIT\nCopyright (c) 2026 DingTalk Real Team\n\nPermission is hereby granted'+mit+'\n'
+notices += 'DingTalk device authorization and AI Card streaming (dingtalk-openclaw-connector) MIT\nCopyright (c) 2026 DingTalk Real Team\n\nPermission is hereby granted'+mit+'\n'
 for (const dir of deps) {
   const {name, version, license} = JSON.parse(read(dir+'/package.json'))
   const file = readdirSync(dir).find(f => /^licen[cs]e(\.|$)/i.test(f))

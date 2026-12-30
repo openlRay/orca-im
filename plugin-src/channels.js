@@ -1,13 +1,17 @@
 import {EventEmitter} from 'node:events'
-import {Domain,LarkChannel} from '@larksuiteoapi/node-sdk'
+import {Domain,LarkChannel,defaultHttpInstance} from '@larksuiteoapi/node-sdk'
 import {DWClient,TOPIC_ROBOT} from 'dingtalk-stream'
 import {QQBot} from '@tencent-connect/qqbot-nodejs'
 import {weixin} from './weixin.js'
+import {progressReply,startFeishuCard,startDingCard} from './progress.js'
 
 export const names={wecom:'企业微信',weixin:'微信',feishu:'飞书',dingtalk:'钉钉',qq:'QQ'}
 
 function feishu({botId,secret,lark},{signal,ready,offline,incoming,logger},Client){
   const bot=new Client({appId:botId,appSecret:secret,logger,includeRawEvent:true,domain:lark?Domain.Lark:Domain.Feishu,
+    httpInstance:{...defaultHttpInstance,
+      request:opts=>defaultHttpInstance.request({timeout:15000,...opts,signal}),
+      post:(url,data,opts)=>defaultHttpInstance.post(url,data,{timeout:15000,...opts,signal})},
     policy:{dmMode:'open',requireMention:true,respondToMentionAll:false},
     safety:{chatQueue:{enabled:false}}})
   bot.on('reconnecting',offline)
@@ -16,7 +20,8 @@ function feishu({botId,secret,lark},{signal,ready,offline,incoming,logger},Clien
     if(m.rawContentType!=='text' || m.replyToMessageId || m.raw?.sender?.sender_type!=='user' ||
       !m.chatId || !['p2p','group'].includes(m.chatType) || (m.chatType==='group' && !m.mentionedBot))return
     incoming(m.messageId,m.senderId,m.chatType==='group'?m.chatId:null,m.content,
-      text=>bot.send(m.chatId,{text},{replyTo:m.messageId}),m.senderName)
+      text=>bot.send(m.chatId,{text},{replyTo:m.messageId}),m.senderName,
+      text=>startFeishuCard(bot,m.messageId,text))
   })
   let connected=false
   function disconnect(){
@@ -57,21 +62,25 @@ function qq({botId,secret},{signal,ready,offline,fail,incoming,logger},Client){
 function dingtalk({botId,secret},{signal,ready,offline,fail,incoming},Client){
   const bot=new Client({clientId:botId,clientSecret:secret,autoReconnect:false,keepAlive:true,subscriptions:[]})
   const base='https://api.dingtalk.com/v1.0/'
-  async function post(url,body,headers={}){
-    const response=await fetch(url,{method:'POST',redirect:'error',body:JSON.stringify(body),
+  async function jsonRequest(url,body,headers={},method='POST'){
+    const response=await fetch(url,{method,redirect:'error',body:JSON.stringify(body),
       headers:{'content-type':'application/json',...headers},signal:AbortSignal.any([signal,AbortSignal.timeout(15000)])})
-    if(!response.ok)throw Error()
+    if(!response.ok)throw Object.assign(Error(),{status:response.status})
     return response.json()
   }
   let token,expires=0,retry
-  async function sendText(url,body){
+  async function request(url,body,method){
     if(Date.now()>=expires){
-      const data=await post(base+'oauth2/accessToken',{appKey:botId,appSecret:secret})
+      const data=await jsonRequest(base+'oauth2/accessToken',{appKey:botId,appSecret:secret})
       if(!data.accessToken)throw Error()
       token=data.accessToken
       expires=Date.now()+(data.expireIn-60)*1000
     }
-    const data=await post(url,body,{'x-acs-dingtalk-access-token':token})
+    return jsonRequest(url,body,{'x-acs-dingtalk-access-token':token},method)
+  }
+  const cardRequest=(path,body,method)=>request(base+path,body,method)
+  async function sendText(url,body){
+    const data=await request(url,body)
     if(data.success===false || Number(data.errcode || data.code || 0)!==0 ||
       !(data.errcode!=null || data.code!=null || data.processQueryKey || data.success===true) ||
       data.invalidStaffIdList?.length || data.filteredStaffIdList?.length || data.flowControlledStaffIdList?.length)throw Error()
@@ -90,7 +99,8 @@ function dingtalk({botId,secret},{signal,ready,offline,fail,incoming},Client){
     if((group?m.isInAtList!==true:String(m.conversationType)!=='1') || m.msgtype!=='text' ||
        m.text?.isReplyMsg || (m.robotCode && m.robotCode!==botId))return
     incoming(m.msgId,m.senderStaffId || m.senderId,group?m.conversationId:null,m.text?.content,
-      content=>sendText(url,{msgtype:'text',text:{content}}),m.senderNick)
+      content=>sendText(url,{msgtype:'text',text:{content}}),m.senderNick,
+      group || m.senderStaffId?text=>startDingCard(cardRequest,botId,group,group?m.conversationId:m.senderStaffId,text):null)
   })
   async function connect(){
     await bot.connect()
@@ -134,10 +144,11 @@ export function textClient(profile,logger,clients={feishu:LarkChannel,qq:QQBot,d
   function fail(error){
     if(!signal.aborted)emit('connectionFailed',error?.auth?'AUTH':'CONNECT')
   }
-  function incoming(msgid,userid,group,content,reply,name){
+  function incoming(msgid,userid,group,content,reply,name,startCard){
     if(!ws.isConnected || typeof msgid!=='string' || !msgid || typeof userid!=='string' || !userid ||
        typeof content!=='string' || (group!==null && !group))return
-    emit('message.text',{headers:{req_id:msgid},reply,body:{
+    const progress=startCard && profile.preferences?.progress!==false?progressReply(startCard,reply,signal):null
+    emit('message.text',{headers:{req_id:msgid},reply,progress,body:{
       aibotid:profile.botId,msgid,from:{userid,name},chattype:group===null?'single':'group',
       chatid:group,msgtype:'text',text:{content}
     }})
@@ -156,6 +167,7 @@ export function textClient(profile,logger,clients={feishu:LarkChannel,qq:QQBot,d
   }
   ws.replyStream=async(frame,id,text,finish)=>{
     if(!ws.isConnected)throw Error()
+    if(frame.progress)return frame.progress(text,finish)
     if(finish)await frame.reply(text)
   }
   ws.sendMessage=async(id,{markdown})=>{

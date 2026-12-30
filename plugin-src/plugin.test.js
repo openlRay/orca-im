@@ -421,10 +421,14 @@ test('打开面板使用当前安装的插件标识',()=>{
 })
 
 for(const channel of ['feishu','qq','dingtalk'])test(channel+' 原生事件、直接连接、群聊 @、去重、原会话回传与重启',async t=>{
-  const answers=[],acks=[]
+  const answers=[],acks=[],attempts=[]
   let bot
   class Client extends EventEmitter{
     constructor(){super();bot=this;this.socket=new EventEmitter()}
+    rawClient={im:{v1:{message:{reply:async({path})=>{
+      attempts.push(path.message_id)
+      return {code:230001}
+    }}}}}
     async connect(){setImmediate(()=>this.socket.emit('open'))}
     async start(){this.emit('ready')}
     stop(){}
@@ -447,6 +451,10 @@ for(const channel of ['feishu','qq','dingtalk'])test(channel+' 原生事件、�
   }
   if(channel==='dingtalk')t.mock.method(globalThis,'fetch',async(url,options)=>{
     if(String(url).endsWith('/accessToken'))return Response.json({accessToken:'test',expireIn:7200})
+    if(String(url).endsWith('/card/instances/createAndDeliver')){
+      attempts.push(JSON.parse(options.body).openSpaceId)
+      return Response.json({success:false})
+    }
     answers.push([url.searchParams.get('id'),JSON.parse(options.body).text.content])
     return Response.json({errcode:0})
   })
@@ -475,6 +483,7 @@ for(const channel of ['feishu','qq','dingtalk'])test(channel+' 原生事件、�
   assert.equal(answers.length,2)
   assert.equal(answers[0][0],'group-mention')
   assert.deepEqual(answers[1],['first','核实完成'])
+  assert.deepEqual(attempts,channel==='feishu'?['first']:channel==='dingtalk'?['dtv1.card//IM_ROBOT.'+owner]:[])
   assert.equal(m.calls.filter(c=>c==='send').length,1)
   if(channel==='dingtalk')assert.ok(acks.includes('first'))
   m.dispose()

@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "im-wecom",
   "name": "IM for Orca",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "author": {"name":"openlRay","url":"https://github.com/openlRay"},
   "license": "MIT",
   "repository": "https://github.com/openlRay/orca-im",

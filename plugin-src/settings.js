@@ -29,13 +29,14 @@ async function settingsDialog(p){
   if(info.error)return notice(info.error)
   const {settings:s,choices:history,current,models,targets=[]}=info
   const dialog=$('#preferences')
+  const cardChannel=['feishu','dingtalk'].includes(p.channel)
   const labels=['通用','访问设置','上下文增强','附件','会话','主动投递']
   dialog.innerHTML=`<form class="stack">
   <h2>${esc(p.name)} · 更多设置</h2>
   <nav>${labels.map((label,i)=>`<button type="button" data-tab="${i}">${label}</button>`).join('')}</nav>
   <section class="stack">
     <label>任务运行时的新消息处理方式<select name="busy">${options([['queue','排队'],['steer','插话']],s.busy)}</select></label>
-    ${checkbox('progress','原地更新任务进度',s.progress)}
+    ${checkbox('progress',cardChannel?'用卡片显示任务进度和结果（关闭后仅发文字）':'原地更新任务进度',s.progress)}
     ${checkbox('late','流超时后向原聊天补发本次结果',s.late)}
     <p>启用后记录任务回执，重启后核对原会话再补发。发送结果不明时不重发。</p>
     <div class="row">工作区与身份 <strong>${esc(p.orcaName)}</strong></div>
@@ -72,7 +73,7 @@ async function settingsDialog(p){
   if(p.owner===null)dialog.querySelector('[data-tab="4"]').hidden=true
   if(p.channel && p.channel!=='wecom'){
     dialog.querySelector('[data-tab="3"]').hidden=true
-    dialog.querySelector('[name=progress]').closest('label').hidden=true
+    if(!cardChannel)dialog.querySelector('[name=progress]').closest('label').hidden=true
   }
   if(p.channel==='weixin'){
     dialog.querySelector('#groupAccess').hidden=true
