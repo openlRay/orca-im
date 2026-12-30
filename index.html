@@ -1,0 +1,852 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IM for Orca</title>
+<style>/* 基于 dsh-im c3fda55 的企微页面共享样式，见 LICENSE-dsh-im.txt */
+.dim-panel .ddt-tools { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: center; justify-content: stretch; gap: 8px; }
+.dim-panel .dim-bindActions { min-width: 0; display: flex; align-items: center; flex-wrap: nowrap; gap: 8px; }
+.dim-panel .dim-bindActions > button { min-width: 0; }
+.dim-panel .ddt-tools .dim-scanButton { flex: none; min-height: 34px; display: inline-flex; align-items: center; justify-content: center; justify-self: start; gap: 6px; padding: 0 10px; border: 1px solid #1677ff; border-radius: 8px; color: #fff; background: #1677ff; box-shadow: none; font: inherit; font-size: 13px; font-weight: 560; white-space: nowrap; }
+.dim-panel .ddt-tools .dim-scanButton:hover:not(:disabled) { border-color: #0958d9; background: #0958d9; }
+.dim-panel .dim-credentialButton { flex: none; min-height: 34px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; border: 1px solid #86909c; border-radius: 8px; color: var(--dsw-alias-label-primary, #1f2329); background: var(--dsw-alias-bg-layer-1, #fff); box-shadow: 0 1px 2px rgb(31 35 41 / 5%); font: inherit; font-size: 13px; font-weight: 560; line-height: normal; white-space: nowrap; }
+.dim-panel .dim-actionIcon { width: 15px; height: 15px; flex: 0 0 15px; }
+.dim-panel .dim-credentialButton:hover:not(:disabled) { border-color: #4e5969; background: var(--dsw-alias-interactive-bg-hover, #f7f8fa); }
+.dim-panel .dim-credentialButton[aria-pressed="true"] { border-color: #4e5969; background: var(--dsw-alias-bg-module-platform, #f2f3f5); box-shadow: inset 0 0 0 1px rgb(78 89 105 / 8%); }
+.dim-panel .ddt-tools .dim-onlineBadge { min-height: 30px; display: inline-flex; align-items: center; justify-self: end; gap: 0; padding: 0 11px; border: 0; border-radius: 999px; color: var(--dsw-alias-label-secondary, #646a73); background: var(--dsw-alias-bg-module-platform, #f2f3f5); font: inherit; font-size: 12px; font-weight: 400; line-height: normal; white-space: nowrap; }
+.dim-panel .dim-channelPage { min-width: 0; width: 100%; max-width: none; display: flex; flex-direction: column; gap: 12px; padding: 0 0 24px; color: var(--dsw-alias-label-primary, #1f2329); box-sizing: border-box; }
+.dim-panel .dim-surfaceCard { position: relative; overflow: hidden; border: 1px solid var(--dsw-alias-border-l2, #e5e6eb); border-radius: 14px; background: var(--dsw-alias-bg-layer-1, #fff); box-shadow: 0 1px 2px rgb(31 35 41 / 3%); }
+.dim-panel .dim-surfaceCard::before { display: none; }
+.dim-panel .dim-surfaceBody { padding: 24px; }
+.dim-panel .dim-credentialPanel { display: grid; gap: 18px; padding: 20px; }
+.dim-panel .dim-credentialTitle { margin: 0; color: var(--dsw-alias-label-primary, #1f2329); font-size: 17px; line-height: 1.35; font-weight: 650; }
+.dim-panel .dim-credentialForm { min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
+.dim-panel .dim-credentialFormSingle { grid-template-columns: minmax(0, 1fr); }
+.dim-panel .dim-credentialField { min-width: 0; display: grid; gap: 7px; color: var(--dsw-alias-label-secondary, #646a73); font-size: 12px; line-height: normal; font-weight: 560; }
+.dim-panel .dim-credentialField input { width: 100%; min-width: 0; height: 38px; padding: 0 11px; border: 1px solid var(--dsw-alias-border-l2, #dfe1e5); border-radius: 8px; outline: none; color: var(--dsw-alias-label-primary, #1f2329); background: var(--dsw-alias-bg-layer-1, #fff); font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; transition: border-color .16s ease, box-shadow .16s ease; }
+.dim-panel .dim-credentialField input:focus { border-color: #4e5969; box-shadow: 0 0 0 3px rgb(78 89 105 / 10%); }
+.dim-panel .dim-credentialField input::placeholder { color: var(--dsw-alias-label-tertiary, #8f959e); font-family: inherit; }
+.dim-panel .dim-credentialError, .dim-panel .dim-credentialActions { grid-column: 1 / -1; }
+.dim-panel .dim-credentialError { margin: 0; color: var(--dsw-alias-state-error-primary, #d54941); font-size: 12px; line-height: 1.5; }
+.dim-panel .dim-credentialActions { margin-top: 0; }
+.dim-panel .dim-emptyView { min-height: 230px; display: grid; grid-template-columns: minmax(0, 1fr) 180px; align-items: center; gap: 30px; }
+.dim-panel .dim-emptyCopy { min-width: 0; }
+.dim-panel .dim-emptyCopy h3 { margin: 8px 0; color: var(--dsw-alias-label-primary, #1f2329); font-size: 18px; line-height: 1.35; font-weight: 650; }
+.dim-panel .dim-emptyCopy > p { max-width: 560px; margin: 0; color: var(--dsw-alias-label-secondary, #646a73); line-height: 1.65; }
+.dim-panel .dim-emptyBrand { width: 110px; height: 110px; display: grid; place-items: center; justify-self: center; border-radius: 28px; box-shadow: 0 18px 45px rgb(22 119 255 / 18%); }
+.dim-panel .dim-stateLabel { display: inline-flex; align-items: center; gap: 8px; color: var(--dsw-alias-label-secondary, #646a73); font-size: 12px; line-height: normal; font-weight: 600; }
+.dim-panel .dim-stateDot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--dsw-alias-label-tertiary, #8f959e); box-shadow: none; }
+.dim-panel .dim-stateDot[data-tone="success"] { background: var(--dsw-alias-state-success-primary, #20a162); }
+.dim-panel .dim-stateDot[data-tone="warning"] { background: var(--dsw-alias-state-warn-primary, #d97706); }
+.dim-panel .dim-stateDot[data-tone="error"] { background: var(--dsw-alias-state-error-primary, #d54941); }
+.dim-panel .dim-viewActions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.dim-panel .dim-viewActions .ddt-button { min-height: 34px; padding: 0 13px; border: 1px solid var(--dsw-alias-border-l2, #dfe1e5); border-radius: 8px; color: var(--dsw-alias-label-primary, #1f2329); background: var(--dsw-alias-bg-layer-1, #fff); box-shadow: none; font: inherit; font-size: 13px; font-weight: 560; line-height: normal; white-space: nowrap; }
+.dim-panel .dim-viewActions .ddt-button[data-kind="primary"] { border-color: #1677ff; color: #fff; background: #1677ff; box-shadow: none; }
+.dim-panel .dim-viewActions .ddt-button[data-kind="danger"] { color: var(--dsw-alias-state-error-primary, #d54941); }
+.dim-panel .dim-qrLayout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 34px; align-items: start; }
+.dim-panel .dim-qrColumn { width: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.dim-panel .dim-qrFrame { position: relative; width: min(270px, 100%); height: auto; aspect-ratio: 1; display: grid; place-items: center; overflow: hidden; padding: 10px; border: 1px solid var(--dsw-alias-border-l2, #dfe1e5); border-radius: 16px; background: #fff; }
+.dim-panel .dim-qrFrame::before { content: ""; position: absolute; inset: 7px; z-index: 0; border: 1px solid color-mix(in srgb, #1677ff 16%, var(--dsw-alias-border-l2, #dfe1e5)); border-radius: 12px; pointer-events: none; }
+.dim-panel .dim-qrFrame::after { display: none; }
+.dim-panel .dim-qrFrame img { position: relative; z-index: 1; width: 100%; height: 100%; display: block; object-fit: contain; }
+.dim-panel .dim-qrFallback { position: relative; z-index: 1; display: grid; place-items: center; gap: 8px; color: var(--dsw-alias-label-secondary, #646a73); font-size: 13px; line-height: 1.5; text-align: center; }
+.dim-panel .dim-qrExpired { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; padding: 20px; color: var(--dsw-static-neutral-bluish-1000, #0f1115); background: rgb(255 255 255 / 92%); font-size: 15px; line-height: 1.6; font-weight: 650; text-align: center; white-space: pre-line; backdrop-filter: blur(3px); }
+.dim-panel .dim-countdown { width: min(270px, 100%); margin: 0; color: var(--dsw-alias-label-secondary, #646a73); font-size: 12px; line-height: normal; }
+.dim-panel .dim-countdownTop { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.dim-panel .dim-countdownTop strong { color: var(--dsw-alias-label-primary, #1f2329); font-weight: 650; }
+.dim-panel .dim-progress { height: 4px; overflow: hidden; margin: 0; border-radius: 99px; background: var(--dsw-alias-bg-module-platform, #eef0f3); }
+.dim-panel .dim-progress span { display: block; width: var(--bxf-progress, var(--dxw-progress, var(--ddt-progress, 0%))); height: 100%; border-radius: inherit; background: #1677ff; transition: width .25s linear; }
+.dim-panel .dim-qrCopy { min-width: 0; overflow-wrap: anywhere; }
+.dim-panel .dim-qrCopy h3 { margin: 9px 0 8px; color: var(--dsw-alias-label-primary, #1f2329); font-size: 18px; line-height: 1.35; font-weight: 650; }
+.dim-panel .dim-qrCopy > p { margin: 0; color: var(--dsw-alias-label-secondary, #646a73); line-height: 1.65; }
+.dim-panel .dim-steps { margin: 18px 0 16px; padding: 0; list-style: none; counter-reset: dim-step; }
+.dim-panel .dim-steps li { position: relative; min-height: 28px; display: flex; align-items: center; padding: 5px 0 5px 36px; color: var(--dsw-alias-label-secondary, #646a73); line-height: 1.5; counter-increment: dim-step; }
+.dim-panel .dim-steps li::before { content: counter(dim-step); position: absolute; left: 0; top: 4px; width: 25px; height: 25px; display: grid; place-items: center; border-radius: 8px; color: #4d93f8; background: color-mix(in srgb, #1677ff 16%, var(--dsw-alias-bg-layer-1, #fff)); font-size: 12px; font-weight: 650; }
+.dim-panel .dim-specialView { padding: 32px; text-align: center; }
+.dim-panel .dim-statusNotice { display: flex; align-items: flex-start; gap: 10px; padding: 13px 15px; border: 1px solid color-mix(in srgb, var(--dsw-alias-state-error-primary, #d54941) 22%, var(--dsw-alias-border-l2, #dfe1e5)); border-radius: 10px; color: var(--dsw-alias-state-error-primary, #d54941); background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #d54941) 8%, var(--dsw-alias-bg-layer-1, #fff)); font-size: 13px; line-height: 1.5; }
+.dim-panel .dim-inlineError { display: flex; align-items: flex-start; flex-direction: column; gap: 10px; padding: 22px; color: var(--dsw-alias-state-error-primary, #d54941); background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #d54941) 8%, var(--dsw-alias-bg-layer-1, #fff)); }
+.dim-panel .dim-botCard { position: relative; min-width: 0; width: 100%; max-width: 100%; overflow: visible; border: 1px solid var(--dsw-alias-border-l2, #e5e6eb); border-radius: 14px; background: var(--dsw-alias-bg-layer-1, #fff); box-shadow: 0 1px 2px rgb(31 35 41 / 3%); }
+.dim-panel .dim-botCard::before { display: none; }
+.dim-panel .dim-botCardBody { position: relative; min-width: 0; width: 100%; max-width: 100%; padding: 12px 8px; }
+.dim-panel .dim-botCardTop { min-width: 0; width: 100%; max-width: 100%; display: flex; flex-direction: row; flex-wrap: nowrap; align-items: flex-start; justify-content: space-between; gap: 6px; }
+.dim-panel .dim-botIdentity { min-width: 0; flex: 1 1 0; display: flex; align-items: center; gap: 6px; }
+.dim-panel .dim-botAvatar { flex: none; width: 38px; height: 38px; display: grid; place-items: center; overflow: hidden; border-radius: 11px; box-shadow: none; }
+.dim-panel .dim-botAvatar svg { width: 27px; height: 27px; }
+.dim-panel .dim-botName { min-width: 0; flex: 1; }
+.dim-panel .dim-aliasName { gap: 2px; }
+.dim-panel .dim-botName h3 { overflow: hidden; margin: 0; color: var(--dsw-alias-label-primary, #1f2329); font-size: 15px; font-weight: 650; line-height: normal; text-overflow: ellipsis; white-space: nowrap; }
+.dim-panel .dim-botName p { overflow: hidden; margin: 4px 0 0; color: var(--dsw-alias-label-secondary, #646a73); font: 12px ui-monospace, SFMono-Regular, monospace; line-height: normal; text-overflow: ellipsis; white-space: nowrap; }
+.dim-panel .dim-botCardTools { flex: none; display: flex; align-items: flex-start; gap: 4px; }
+.dim-panel .dim-botHealthGroup { min-width: 0; max-width: 100%; flex: none; display: grid; justify-items: end; gap: 5px; }
+.dim-panel .dim-botCard .dim-botHealth { flex: none; min-height: 0; display: inline-flex; align-items: center; gap: 7px; padding: 0; border: 0; border-radius: 0; color: var(--dsw-alias-label-secondary, #646a73); background: transparent; font: inherit; font-size: 12px; font-weight: 400; line-height: normal; white-space: nowrap; }
+.dim-panel .dim-lastChecked { display: inline-flex; align-items: baseline; gap: 4px; color: var(--dsw-alias-label-tertiary, #8f959e); font: inherit; font-size: 11px; font-weight: 400; line-height: normal; white-space: nowrap; }
+.dim-panel .dim-botCard .dim-healthDot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #aeb3bb; box-shadow: none; }
+.dim-panel .dim-botCard .dim-healthDot[data-tone="success"] { background: var(--dsw-alias-state-success-primary, #20a162); box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-state-success-primary, #20a162) 14%, transparent); }
+.dim-panel .dim-botCard .dim-healthDot[data-tone="warning"] { background: var(--dsw-alias-state-warn-primary, #d97706); }
+.dim-panel .dim-botCard .dim-healthDot[data-tone="error"] { background: var(--dsw-alias-state-error-primary, #d54941); }
+@container (max-width: 680px) {
+.dim-panel .ddt-tools { gap: 6px; }
+  .dim-panel .dim-bindActions { gap: 6px; }
+.dim-panel .ddt-tools .dim-scanButton, .dim-panel .dim-credentialButton { gap: 5px; padding-inline: 8px; font-size: 12px; }
+  .dim-panel .dim-actionIcon { width: 13px; height: 13px; flex-basis: 13px; }
+.dim-panel .ddt-tools .dim-onlineBadge { padding-inline: 8px; font-size: 11px; }
+  .dim-panel .dim-credentialForm { grid-template-columns: minmax(0, 1fr); }
+  .dim-panel .dim-credentialError, .dim-panel .dim-credentialActions { grid-column: auto; }
+  .dim-panel .dim-emptyView { min-height: 0; grid-template-columns: minmax(0, 1fr); }
+  .dim-panel .dim-emptyBrand { display: none; }
+  .dim-panel .dim-qrLayout { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 24px; }
+  .dim-panel .dim-qrColumn { width: 100%; min-width: 0; }
+  .dim-panel .dim-qrCopy { width: 100%; min-width: 0; overflow-wrap: anywhere; }
+}
+:root {
+  --dsw-alias-label-primary:var(--orca-foreground,#1f2329);
+  --dsw-alias-label-secondary:var(--orca-muted-foreground,#646a73);
+  --dsw-alias-border-l2:var(--orca-border,#e5e6eb);
+  --dsw-alias-bg-layer-1:var(--orca-card,#fff);
+  --dsw-alias-bg-module-platform:var(--orca-muted,#f4f5f6);
+  --dsw-alias-interactive-bg-hover:var(--orca-accent,#f7f8fa);
+  --line:var(--dsw-alias-border-l2);--fg:var(--dsw-alias-label-primary);
+  --muted:var(--dsw-alias-label-secondary);--wash:var(--dsw-alias-bg-module-platform);
+  --blue:#3370ff;--bg:var(--dsw-alias-bg-layer-1)
+}
+.dark {color-scheme:dark;--blue:#8ab0ff;--dsw-alias-state-error-primary:#ff9088}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;padding:16px;background:var(--orca-background,#fff);color:var(--fg);font:13px/1.5 var(--orca-font-sans,system-ui,sans-serif);overflow-wrap:anywhere}
+p,h1,h2,h3{margin:0}
+p,small{color:var(--muted)}
+h1{font-size:20px;line-height:24px;letter-spacing:.04em;font-weight:800}
+small{font:500 10px/16px ui-monospace,monospace;letter-spacing:normal}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+header p{font-size:12px;font-weight:500}
+button,select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
+button{display:inline-flex;align-items:center;justify-content:center}
+button:hover:enabled{filter:brightness(.95)}
+button:disabled{opacity:.52;cursor:default}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.icon{padding:0;width:30px;height:30px;color:var(--muted)}
+.layout{display:grid;grid-template-columns:166px minmax(0,1fr);gap:28px;align-items:start}
+main{container-type:inline-size}
+#channels{display:flex;flex-direction:column;gap:6px}
+.channel{justify-content:flex-start;gap:8px;padding:8px;border-radius:10px;font-weight:650;background:none;border:1px solid transparent;white-space:nowrap}
+.channel svg{width:22px;height:22px}
+.channel[aria-pressed=true]{color:var(--blue);background:color-mix(in srgb,#3370ff 10%,var(--bg));border:1px solid color-mix(in srgb,#3370ff 60%,var(--line))}
+.dim-botAvatar,.dim-emptyBrand{background:white;border:1px solid #e5e6eb}
+.dim-panel #brand{width:30px;height:30px;border-radius:9px}
+.dim-panel #brand svg{width:23px;height:23px}
+.dim-panel .dim-bindActions{flex-wrap:wrap}
+.dim-panel .dim-credentialActions{margin:0}
+.dim-panel .dim-credentialField select{height:38px;min-width:0;width:100%}
+.wide{grid-column:1/-1}
+.link{border:none;background:transparent;color:var(--blue);padding:0}
+#list,#stage,.stack{display:grid;min-width:0;gap:10px}
+#list:empty,#stage:empty{display:none}
+h2{font-size:14px;font-weight:650}
+h3{font-size:15px}
+.help{display:inline-grid;place-items:center;width:16px;height:16px;font-size:11px;color:var(--blue);border:1px solid color-mix(in srgb,var(--blue) 55%,transparent);border-radius:6px}
+summary{list-style:none;cursor:pointer}
+summary::-webkit-details-marker{display:none}
+.dim-botCardTop{padding:0 2px}
+.dim-botHealthGroup{display:grid;justify-items:end}
+.dim-botHealthGroup small{font:11px/18px system-ui}
+.toggle{display:flex;align-items:center;gap:3px;border-radius:7px;background:color-mix(in srgb,#3370ff 9%,var(--bg));padding:5px;color:var(--blue)}
+details[open]>summary .chevron{transform:rotate(180deg)}
+.settings{margin-top:12px;padding:12px 2px 0;border-top:1px solid var(--line)}
+.row,.diagnostic{padding:9px 10px;border-radius:8px;background:var(--wash);border:1px solid var(--line);font-size:12px}
+.row{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;color:var(--muted)}
+code{color:var(--fg);font:12px/1.6 ui-monospace,monospace;overflow-wrap:anywhere;user-select:all}
+.dim-panel .settings .dim-viewActions,.dim-panel .stack>.dim-viewActions{margin:0;gap:6px}
+.dim-panel .settings .ddt-button{padding-inline:8px}
+.dim-panel .dim-inlineError h3{font-size:15px}
+.note{font-size:12px;color:var(--muted)}
+.spinner{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--blue);animation:spin .8s linear infinite;margin:0 auto 12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spinner{animation:none}}
+@media(max-width:780px){
+  .layout{grid-template-columns:minmax(0,1fr);gap:14px}
+  #channels{flex-direction:row;gap:3px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
+  @media(prefers-reduced-motion:no-preference){#channels{scroll-behavior:smooth}}
+  .channel{flex:none;padding:5px}
+  .channel:focus-visible{outline-offset:-2px}
+  .channel svg{width:17px;height:17px}
+  header{margin-bottom:14px}
+}
+@media(max-width:440px){body{padding:12px}.dim-panel .dim-surfaceBody,.dim-panel .dim-credentialPanel{padding:16px}.dim-panel .dim-botName h3{font-size:14px}}
+@container(max-width:305px){.dim-panel .ddt-tools{display:flex;flex-wrap:wrap}.dim-panel .dim-botCardTop{flex-wrap:wrap}.dim-panel .dim-botIdentity{flex-basis:100%}.dim-botHealthGroup{display:flex;gap:6px;flex-wrap:wrap}.dim-panel .dim-botCardTools{justify-content:space-between;width:100%;align-items:center}}
+.aliasRow{display:flex;gap:6px;align-items:center}
+.aliasRow .link{color:var(--muted)}
+.toggle{width:45px;height:32px;justify-content:center;gap:5px}
+dialog{width:min(360px,90%);padding:20px;background:var(--bg);border-radius:14px;border:1px solid var(--line);color:var(--fg)}
+dialog::backdrop{background:rgb(0 0 0 / 28%)}
+.binding{align-items:flex-end}
+.binding label{flex:1}
+#preferences{width:min(480px,96%);padding:16px;max-height:94vh}
+#preferences nav,#preferences footer,.check{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#preferences nav{border-bottom:1px solid var(--line);padding-bottom:8px}
+#preferences nav button{font-size:12px;padding:5px;border:0}
+#preferences nav [aria-pressed=true]{color:var(--blue);background:var(--wash);font-weight:600}
+#preferences fieldset{border:1px solid var(--line);border-radius:10px;padding:12px}
+#preferences legend{font-weight:600}
+#preferences input:not([type=checkbox]),#preferences textarea,#preferences select{width:100%;min-width:0;padding:8px;background:var(--wash);border:1px solid var(--line);color:var(--fg);font:inherit;border-radius:7px}
+#preferences label:not(.check){display:grid;gap:5px}
+#preferences .fields,.member{display:grid;grid-template-columns:1fr 1fr;gap:6px;min-width:0}
+#preferences .member{grid-template-columns:minmax(0,1fr) 100px auto}
+#preferences footer{position:sticky;bottom:0;background:var(--bg);padding-top:10px;justify-content:flex-end}
+#preferences [role=alert]{color:var(--dsw-alias-state-error-primary,#dd4747)}
+
+.dim-panel [hidden]{display:none!important}
+</style>
+</head>
+<body class="dim-panel">
+<header><div><h1>IM for Orca <small>v0.5.2</small></h1><p>让 Orca 触手可及</p></div>
+<button data-op="refresh" class="icon" title="刷新状态" aria-label="刷新状态"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 5v6h-6M4 19v-6h6M20 11a8 8 0 0 0-15-3m-1 5a8 8 0 0 0 15 3"/></svg></button></header>
+<div class="layout">
+<nav id="channels" aria-label="接入渠道"></nav>
+<main class="dim-channelPage">
+<div class="ddt-tools"><div class="dim-bindActions">
+<button data-op="qr" class="dim-scanButton"><svg class="dim-actionIcon" width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M2.5 2.5h5v5h-5v-5Zm10 0h5v5h-5v-5Zm-10 10h5v5h-5v-5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M11.5 11.5h2v2h-2v-2Zm4 0h2v3h-2v-3Zm-4 4h3v2h-3v-2Zm5 1h1v1h-1v-1Z" fill="currentColor"/></svg><span>扫码接入机器人</span></button>
+<button data-op="manual" class="dim-credentialButton" aria-pressed="false"><svg class="dim-actionIcon" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="6.25" cy="10" r="3.5"/><path d="M9.75 10h7.75m-2.5 0v2m-2.5-2v2" stroke-linecap="round"/></svg><span>手动接入</span></button>
+</div><span class="dim-onlineBadge" hidden></span></div>
+<div id="notice" role="alert" hidden></div>
+<div id="stage" aria-live="polite">正在读取机器人状态…</div>
+<div id="list"></div>
+</main>
+</div>
+<dialog id="testMessage" aria-label="连接检查">
+<form method="dialog" class="stack"><h3>连接正常</h3><p id="testRecipient"></p>
+<div class="dim-viewActions"><button value="cancel">完成</button><button value="send">发送测试消息</button></div>
+</form></dialog>
+<dialog id="preferences" aria-label="机器人设置"></dialog>
+<dialog id="alias" aria-labelledby="aliasTitle">
+<form method="dialog" class="stack">
+<h3 id="aliasTitle">修改别名</h3>
+<label class="dim-credentialField">别名<input id="aliasName" placeholder="例如：客服助手" maxlength="32" autocomplete="off"></label>
+<p class="note">仅更改显示名称，留空则恢复原名称。</p>
+<div class="dim-viewActions"><button class="ddt-button" value="save" data-kind="primary">保存</button><button class="ddt-button" value="cancel">取消</button></div>
+</form></dialog>
+<dialog id="switch" aria-labelledby="switchTitle">
+<form method="dialog" class="stack">
+<h3 id="switchTitle"></h3>
+<p class="note">更换后沿用目标 Bot 权限。首次关联会创建独立私聊，切回可继续原会话。在线机器人会重新连接。</p>
+<div class="dim-viewActions"><button class="ddt-button" value="save" data-kind="primary">确认更换</button><button class="ddt-button" value="cancel" formnovalidate>取消</button></div>
+</form></dialog>
+<script>const fieldLabels={channel:'渠道',conversationType:'会话类型',senderId:'发送者 ID',senderName:'发送者名称',conversationTitle:'会话标题',chatId:'聊天 ID',threadId:'话题 ID',botId:'机器人 ID',sentAt:'发送时间'}
+const scopes={direct:'私聊',group:'群聊'}
+const options=(items,value)=>items.map(([id,label])=>`<option value="${esc(id)}" ${value===id?'selected':''}>${esc(label)}</option>`).join('')
+const checkbox=(name,label,checked)=>`<label class="check"><input type="checkbox" name="${name}" ${checked?'checked':''}>${label}</label>`
+function accessSection(key,scope){
+  const user=(u={})=>`<div class="member"><input placeholder="平台用户 ID" aria-label="用户 ID" value="${esc(u.id)}">
+    <select aria-label="命令权限">${options([['no','指定命令'],['yes','全部命令']],u.canExecuteCommands?'yes':'no')}</select>
+    <button type="button" aria-label="移除此用户">×</button>
+    <input class="wide" aria-label="允许的命令" placeholder="留空禁止命令，或填写 /help /status" value="${esc(u.commandAllowlist?.join(' '))}"></div>`
+  const users=(kind,list)=>`<div class="stack" data-kind="${kind}"><div class="members stack">${list.map(user).join('')}</div>
+    <button type="button" class="addUser">＋ 添加用户</button><template>${user()}</template></div>`
+  return `<fieldset id="${key}Access" class="stack"><legend>${scopes[key]}访问</legend>
+    <select name="${key}Mode" aria-label="${scopes[key]}访问方式">${options([['allowlist','仅白名单用户'],['open','允许所有用户']],scope.mode)}</select>
+    <div class="stack open">${checkbox(key+'Commands','默认允许执行全部命令',scope.open.defaultCanExecuteCommands)}
+      <label>默认允许的例外命令<input name="${key}Exceptions" value="${esc(scope.open.commandAllowlist?.join(' '))}" placeholder="/status /help"></label>
+      <strong>用户命令权限例外</strong>${users('open',scope.open.commandPermissionOverrides)}</div>
+    <div class="stack allowlist"><p>按${key==='group'?'群成员':'联系人'} userid 添加，指定命令留空时只允许普通消息。</p>${users('allowlist',scope.allowlist.users)}</div>
+  </fieldset>`
+}
+function contextSection(key,scope){
+  return `<fieldset class="stack"><legend>${scopes[key]}上下文</legend>
+    ${checkbox(key+'Enabled','启用上下文增强',scope.enabled)}
+    <div class="fields">${Object.entries(fieldLabels).map(([id,label])=>checkbox(key+id,label,scope.fields.includes(id))).join('')}</div>
+    <label>增强提示词<textarea name="${key}Guidance" rows="4" maxlength="8000">${esc(scope.guidance)}</textarea></label>
+    <div>${['填入示例','清空'].map(name=>`<button type="button" data-guide="${key}">${name}</button>`).join(' ')}</div></fieldset>`
+}
+function ownerBinding(dialog,key,submit,warn){
+  const box=dialog.querySelector('#ownerBinding')
+  const start=box.querySelector('#startOwner')
+  const steps=box.querySelector('#ownerSteps')
+  const code=box.querySelector('code')
+  const copy=box.querySelector('#copyOwner')
+  const confirm=box.querySelector('#confirmOwner')
+  const hint=box.querySelector('[role=status]')
+  let attempt,timer
+  function cancel(){
+    clearTimeout(timer)
+    if(attempt)rpc('pairOwner',{key,action:'cancel',attemptId:attempt.attemptId}).catch(()=>{})
+    attempt=null
+    confirm.onclick=null
+    steps.hidden=true
+    start.hidden=false
+    code.textContent=hint.textContent=''
+  }
+  dialog.onclose=()=>{
+    window.removeEventListener('pagehide',cancel)
+    cancel()
+  }
+  window.addEventListener('pagehide',cancel)
+  box.querySelector('#cancelOwner').onclick=cancel
+  copy.onclick=async()=>{
+    try{await navigator.clipboard.writeText(code.textContent);copy.textContent='已复制'}
+    catch{warn('请手动复制完整配对码。')}
+  }
+  start.onclick=async()=>{
+    warn('')
+    start.disabled=true
+    const result=await rpc('pairOwner',{key,action:'start'}).catch(()=>({error:'HOST'}))
+    start.disabled=false
+    if(!result.attemptId)return warn(errors[result.error] || errors.HOST)
+    attempt=result
+    if(!dialog.open || !box.isConnected)return cancel()
+    start.hidden=confirm.hidden=true
+    steps.hidden=copy.hidden=code.hidden=false
+    copy.textContent='复制配对码'
+    code.textContent=result.code
+    hint.textContent='请在两分钟内用本人企微私聊此机器人，只发送下方整行内容。请勿转发。'
+    async function poll(){
+      const {attemptId}=result
+      const reply=await rpc('pairOwner',{key,action:'check',attemptId}).catch(()=>({error:'HOST'}))
+      if(attempt!==result)return
+      if(reply.error || Date.now()>=result.expires){
+        cancel()
+        return warn(errors[reply.error] || errors.PAIR)
+      }
+      if(reply.candidate && confirm.hidden){
+        code.textContent=''
+        code.hidden=copy.hidden=true
+        hint.textContent='企微 userid 为「'+reply.candidate+'」。请核对账号，仅在刚才由你本人发送时确认。'
+        confirm.hidden=false
+        confirm.onclick=()=>submit('pairOwner',{action:'confirm',attemptId,candidate:reply.candidate})
+      }
+      timer=setTimeout(poll,1000)
+    }
+    poll()
+  }
+}
+async function settingsDialog(p){
+  const info=await rpc('settings',{key:p.key})
+  if(info.error)return notice(info.error)
+  const {settings:s,choices:history,current,models,targets=[]}=info
+  const dialog=$('#preferences')
+  const editChannel=['slack','telegram','discord'].includes(p.channel)
+  const cardChannel=['feishu','dingtalk'].includes(p.channel)
+  const labels=['通用','访问设置','上下文增强','附件','会话','主动投递']
+  dialog.innerHTML=`<form class="stack">
+  <h2>${esc(p.name)} · 更多设置</h2>
+  <nav>${labels.map((label,i)=>`<button type="button" data-tab="${i}">${label}</button>`).join('')}</nav>
+  <section class="stack">
+    <label>任务运行时的新消息处理方式<select name="busy">${options([['queue','排队'],['steer','插话']],s.busy)}</select></label>
+    ${checkbox('progress',editChannel?'在原消息更新任务进度':cardChannel?'用卡片显示任务进度和结果（关闭后仅发文字）':'原地更新任务进度',s.progress)}
+    ${checkbox('late','流超时后向原聊天补发本次结果',s.late)}
+    <p>启用后记录任务回执，重启后核对原会话再补发。发送结果不明时不重发。</p>
+    <div class="row">工作区与身份 <strong>${esc(p.orcaName)}</strong></div>
+    <label>新会话模型<select name="model">${options([['','跟随 Bot 默认'],...models.map(m=>[m.id,m.label])],s.model)}</select></label>
+    <label>推理等级<select name="effort"></select></label>
+    <p>只影响之后新建的会话。不会修改 Bot 的全局设置或权限。</p>
+  </section>
+  <section class="stack">
+    ${p.channel==='wecom'?`<fieldset class="stack" id="ownerBinding"><legend>机器人主人</legend>
+      ${p.owner?'<div class="row">已绑定本人 <code>'+esc(p.owner)+'</code></div>':p.state!=='online'?'<p>连接机器人后可绑定本人身份。</p>':`
+      <p>绑定后，本人私聊可执行任务、授权敏感操作和回传文件。群聊权限不变。请先保存其他设置。</p>
+      <button type="button" id="startOwner">绑定本人身份</button>
+      <div class="stack" id="ownerSteps" hidden>
+        <p role="status"></p><code></code>
+        <button type="button" id="copyOwner">复制配对码</button>
+        <button type="button" class="ddt-button" data-kind="primary" id="confirmOwner" hidden>确认绑定为主人</button>
+        <button type="button" id="cancelOwner">取消配对</button>
+      </div>`}</fieldset>`:''}
+    <p>${p.owner?'本人私聊保留管理权。':'当前接入没有本人身份，白名单仅授予消息和命令访问权。'}开放后其他人可使用关联 Bot，请确认其工具权限。每个联系人、每个群各有独立会话，群内共享上下文。</p>
+    ${Object.keys(scopes).map(k=>accessSection(k,s.access[k])).join('')}</section>
+  <section class="stack"><p>仅附加消息中已有的字段。选中的信息会发送给模型并进入会话历史。</p>
+    ${Object.keys(scopes).map(k=>contextSection(k,s.context[k])).join('')}</section>
+  <section class="stack">
+    ${[['maxImages','每条消息最多附件数',50],['maxMB','单个附件上限（MB）',100],['days','接收文件保留天数',365]].map(([k,label,max])=>`<label>${label}<input name="${k}" type="number" value="${s[k]}" min="1" max="${max}" required></label>`).join('')}
+    <p>图片和文件保存在本机，Orca 通过路径读取。${p.owner?'本人私聊发送 /file 查看结果文件回传方法。':''}</p>
+  </section>
+  <section class="stack">
+    <label>本人专属会话<select name="session">${options(history.map(c=>[c.id,c.title+' · '+c.id.slice(-6)]),current)}</select></label>
+    <button type="button" id="resume">切换到所选会话</button>
+    <label>新会话标题<input name="newTitle" maxlength="48" placeholder="专属私聊"></label>
+    <button type="button" id="createSession">创建并切换</button>
+    <p>切换时会重连此机器人，旧历史保留。请先保存其他页的修改。</p>
+  </section>
+  <section class="stack">
+    <label>已聊会话<select name="known">${options([['','选择会话或下方手填'],...targets.map(t=>[t.id,(t.owner?'本人':t.type==='group'?'群聊':'私聊')+' · '+t.id])],s.destination)}</select></label>
+    <label>目标 ID<input name="destination" placeholder="userid 或群 chatid" value="${esc(s.destination)}"></label>
+    ${checkbox('sync','同步此私聊在 Orca 的新问答',s.sync)}
+    <p>仅支持已聊的私聊。开启后将该会话在 Orca 的新提问与最终回复发给所选联系人，请确认不含敏感内容。每 15 秒检查最近一轮。</p>
+    <label>主动发送内容<textarea name="outgoing" rows="3" maxlength="4000"></textarea></label>
+    <button type="button" id="deliver">核对并发送</button><p id="recipient"></p>
+  </section>
+  <p role="alert"></p>
+  <footer><button type="button" id="dismiss">取消</button><button type="submit" class="ddt-button" data-kind="primary">保存</button></footer>
+  </form>`
+  if(p.owner===null)dialog.querySelector('[data-tab="4"]').hidden=true
+  if(p.channel && p.channel!=='wecom'){
+    dialog.querySelector('[data-tab="3"]').hidden=true
+    if(!cardChannel && !editChannel)dialog.querySelector('[name=progress]').closest('label').hidden=true
+  }
+  if(p.channel==='imessage')dialog.querySelector('[name=directMode]').disabled=true
+  if(['weixin','imessage','wecomApp'].includes(p.channel)){
+    dialog.querySelector('#groupAccess').hidden=true
+    dialog.querySelectorAll('section')[2].querySelector('fieldset:last-child').hidden=true
+  }
+  const form=dialog.querySelector('form')
+  const f=form.elements
+  const error=form.querySelector('[role=alert]')
+  const warn=text=>{error.textContent=text}
+  const commands=text=>text.trim().split(/[\s,，]+/).filter(Boolean)
+  const tab=i=>{
+    form.querySelectorAll('[data-tab]').forEach((b,n)=>b.setAttribute('aria-pressed',n===i))
+    form.querySelectorAll('section').forEach((el,n)=>el.hidden=n!==i)
+    form.querySelector('[type=submit]').hidden=i===4
+    warn('')
+  }
+  tab(0)
+  for(const key of Object.keys(scopes)){
+    const mode=f[key+'Mode']
+    mode.onchange=()=>{
+      for(const kind of ['open','allowlist'])$('#'+key+'Access .'+kind).hidden=mode.value!==kind
+    }
+    mode.onchange()
+  }
+  f.model.onchange=()=>{
+    const efforts=models.find(m=>m.id===f.model.value)?.efforts || []
+    f.effort.innerHTML=options([['','默认'],...efforts.map(e=>[e,e])],f.model.value===s.model?s.effort:'')
+  }
+  f.model.onchange()
+  if(!models.length)f.model.disabled=f.effort.disabled=true
+  async function submit(op,input){
+    dialog.inert=true
+    try{
+      const result=await rpc(op,{key:p.key,confirmed:true,...input})
+      if(result.error)return warn(errors[result.error] || result.error)
+      dialog.close()
+      apply(result)
+    }catch{warn(errors.HOST)}finally{dialog.inert=false}
+  }
+  if(form.querySelector('#startOwner'))ownerBinding(dialog,p.key,submit,warn)
+  const reset=()=>{$('#recipient').textContent='';$('#deliver').textContent='核对并发送'}
+  f.known.onchange=()=>{f.destination.value=f.known.value;reset()}
+  f.outgoing.oninput=f.destination.oninput=reset
+  form.onclick=async e=>{
+    const b=e.target.closest('button')
+    if(!b)return
+    if(b.dataset.tab)tab(+b.dataset.tab)
+    if(b.id==='dismiss')dialog.close()
+    if(b.id==='deliver'){
+      const destination=f.destination.value.trim(),text=f.outgoing.value.trim()
+      if(!destination || !text)return warn('请填写目标和内容。')
+      if(!$('#recipient').textContent){
+        $('#recipient').textContent='确认立即向 '+destination+' 发送以上内容？'
+        b.textContent='确认发送'
+        return
+      }
+      reset()
+      b.disabled=true
+      try{
+        const reply=await rpc('deliver',{key:p.key,destination,text,confirmed:true})
+        if(reply.delivered)f.outgoing.value=''
+        warn(reply.delivered?'已发送':errors[reply.error] || errors.DELIVERY)
+      }catch{warn(errors.DELIVERY)}finally{b.disabled=false}
+    }
+    if(b.id==='resume'){
+      if(!f.session.value || f.session.value===current)return warn('请先选择另一个会话。')
+      submit('navigate',{session:f.session.value})
+    }
+    if(b.id==='createSession')submit('navigate',{name:f.newTitle.value})
+    if(b.classList.contains('addUser'))b.previousElementSibling.append(b.nextElementSibling.content.cloneNode(true))
+    if(b.closest('.member'))b.closest('.member').remove()
+    if(b.dataset.guide)f[b.dataset.guide+'Guidance'].value=b.textContent==='清空'?'':'仅根据当前消息中提供的来源字段理解上下文，不猜测缺少的字段。'
+  }
+  form.addEventListener('invalid',()=>tab(3),true)
+  form.onsubmit=e=>{
+    e.preventDefault()
+    const settings={destination:f.destination.value.trim(),sync:f.sync.checked,busy:f.busy.value,progress:f.progress.checked,late:f.late.checked,
+      model:f.model.disabled?s.model:f.model.value,effort:f.effort.disabled?s.effort:f.effort.value,
+      days:+f.days.value,maxImages:+f.maxImages.value,maxMB:+f.maxMB.value,access:{},context:{}}
+    for(const k of Object.keys(scopes)){
+      const users=kind=>Array.from(form.querySelectorAll('#'+k+'Access .'+kind+' .member'),row=>({
+        id:row.querySelector('input').value.trim(),canExecuteCommands:row.querySelector('select').value==='yes',
+        commandAllowlist:commands(row.querySelector('input.wide').value)
+      }))
+      settings.access[k]={mode:f[k+'Mode'].value,allowlist:{users:users('allowlist')},open:{
+        defaultCanExecuteCommands:f[k+'Commands'].checked,commandPermissionOverrides:users('open'),
+        commandAllowlist:commands(f[k+'Exceptions'].value)}}
+      settings.context[k]={enabled:f[k+'Enabled'].checked,fields:Object.keys(fieldLabels).filter(id=>f[k+id].checked),guidance:f[k+'Guidance'].value}
+    }
+    submit('configure',{settings})
+  }
+  dialog.showModal()
+}
+
+const logo = `<svg aria-hidden="true" width="64" height="64" viewBox="0 0 24 24"><path stroke="#3370ff" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.35" fill="none" d="M17.7 14.5c1.05-1.12 1.65-2.52 1.65-4.03 0-3.82-3.58-6.92-8-6.92s-8 3.1-8 6.92 3.58 6.92 8 6.92c1.17 0 2.28-.22 3.28-.62"/><path fill="#07C160" d="M16.1 15.15c.7-.7 1.83-.7 2.53 0s.7 1.83 0 2.53-1.83.7-2.53 0-.7-1.83 0-2.53Z"/><path fill="#FFB800" d="M19.25 13.45a1.36 1.36 0 1 1 1.92 1.92 1.36 1.36 0 0 1-1.92-1.92Z"/><path fill="#FF7A00" d="M19.55 18.05a1.16 1.16 0 1 1 1.64 1.64 1.16 1.16 0 0 1-1.64-1.64Z"/><path fill="#3370FF" d="M15.25 18.75a.92.92 0 1 1 1.3 1.3.92.92 0 0 1-1.3-1.3Z"/></svg>`
+// 渠道图标改编自 dsh-im 5.16.2 的 channel-logos.js。
+const logos={wecom:logo,wecomApp:logo,
+  slack:'<svg aria-hidden="true" width="64" height="64" viewBox="0 0 100 100"><path fill="#36C5F0" d="M36.5 0A10.5 10.5 0 0 0 36.5 21H47V10.5A10.5 10.5 0 0 0 36.5 0ZM10.5 26a10.5 10.5 0 0 0 0 21h26a10.5 10.5 0 0 0 0-21Z"/><path fill="#2EB67D" d="M100 36.5A10.5 10.5 0 0 0 79 36.5V47h10.5A10.5 10.5 0 0 0 100 36.5ZM74 10.5a10.5 10.5 0 0 0-21 0v26a10.5 10.5 0 0 0 21 0Z"/><path fill="#ECB22E" d="M63.5 100a10.5 10.5 0 0 0 0-21H53v10.5A10.5 10.5 0 0 0 63.5 100ZM89.5 74a10.5 10.5 0 0 0 0-21h-26a10.5 10.5 0 0 0 0 21Z"/><path fill="#E01E5A" d="M0 63.5a10.5 10.5 0 0 0 21 0V53H10.5A10.5 10.5 0 0 0 0 63.5ZM26 89.5a10.5 10.5 0 0 0 21 0v-26a10.5 10.5 0 0 0-21 0Z"/></svg>',
+  telegram:'<svg aria-hidden="true" width="64" height="64" viewBox="0 0 24 24"><path fill="#269ED3" d="M23.95 4.57c-.36-1.45-1.43-1.76-2.82-1.24L1.5 10.9c-1.34.52-1.32 1.27-.24 1.6l5.03 1.57 11.66-7.36c.55-.34 1.05-.16.64.21l-9.44 8.52-.37 5.12c.54 0 .78-.24 1.08-.53l2.59-2.51 5.38 3.97c.99.55 1.7.27 1.95-.92L23.95 4.57Z"/></svg>',
+  discord:'<svg aria-hidden="true" width="64" height="64" viewBox="0 0 24 24"><path fill="#5865F2" d="M20.32 4.37a19.8 19.8 0 0 0-4.89-1.51c-.21.38-.46.89-.63 1.29a18.4 18.4 0 0 0-5.59 0 13 13 0 0 0-.64-1.29c-1.71.29-3.36.8-4.89 1.52C.59 9.09-.25 13.68.17 18.2a19.9 19.9 0 0 0 6 3.04c.48-.66.91-1.36 1.28-2.1-.7-.26-1.37-.58-2-.96.17-.12.33-.25.49-.38 3.86 1.79 8.04 1.79 11.86 0 .16.13.32.26.49.38-.64.38-1.31.7-2.01.97.37.73.8 1.44 1.28 2.09a19.8 19.8 0 0 0 6-3.04c.49-5.24-.84-9.79-3.24-13.83ZM8.02 15.42c-1.16 0-2.11-1.07-2.11-2.38s.93-2.38 2.11-2.38c1.18 0 2.13 1.08 2.11 2.38 0 1.31-.93 2.38-2.11 2.38Zm7.95 0c-1.16 0-2.11-1.07-2.11-2.38s.93-2.38 2.11-2.38c1.18 0 2.13 1.08 2.11 2.38 0 1.31-.93 2.38-2.11 2.38Z"/></svg>',
+  whatsapp:'<svg aria-hidden="true" width="64" height="64" viewBox="0 0 24 24"><path fill="#25D366" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.521.149-.173.198-.297.298-.495.099-.198.05-.372-.025-.521-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479s1.065 2.875 1.213 3.074c.149.198 2.095 3.2 5.077 4.487.709.306 1.262.489 1.694.626.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.29.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.981.999-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.83 9.83 0 0 1 2.893 6.991c-.003 5.45-4.437 9.884-9.886 9.884m8.413-18.297A11.8 11.8 0 0 0 12.055 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.9 11.9 0 0 0 5.688 1.448h.005c6.557 0 11.892-5.335 11.895-11.893a11.82 11.82 0 0 0-3.486-8.413"/></svg>',
+  imessage:'<svg aria-hidden="true" width="64" height="64" viewBox="0 0 24 24"><path fill="#34C759" d="M12 2.5C5.65 2.5.5 6.66.5 11.8c0 2.76 1.49 5.24 3.85 6.94.28 1.34-.35 2.76-1.6 4.01 2.1-.2 3.87-.86 5.26-1.85 1.25.4 2.6.62 3.99.62 6.35 0 11.5-4.35 11.5-9.72S18.35 2.5 12 2.5Z"/></svg>',
+  weixin:'<svg aria-hidden="true" width="64" height="64" viewBox="0 0 24 24"><path fill="#07C160" d="M8.691 2.188C3.891 2.188 0 5.476 0 9.53c0 2.212 1.17 4.203 3.002 5.55a.59.59 0 0 1 .213.665l-.39 1.48c-.019.07-.048.141-.048.213 0 .163.13.295.29.295a.326.326 0 0 0 .167-.054l1.903-1.114a.864.864 0 0 1 .717-.098 10.16 10.16 0 0 0 2.837.403c.276 0 .543-.027.811-.05-.857-2.578.157-4.972 1.932-6.446 1.703-1.415 3.882-1.98 5.853-1.838-.576-3.583-4.196-6.348-8.596-6.348zM5.785 5.991c.642 0 1.162.529 1.162 1.18a1.17 1.17 0 0 1-1.162 1.178A1.17 1.17 0 0 1 4.623 7.17c0-.651.52-1.18 1.162-1.18zm5.813 0c.642 0 1.162.529 1.162 1.18a1.17 1.17 0 0 1-1.162 1.178 1.17 1.17 0 0 1-1.162-1.178c0-.651.52-1.18 1.162-1.18zm5.34 2.867c-1.797-.052-3.746.512-5.28 1.786-1.72 1.428-2.687 3.72-1.78 6.22.942 2.453 3.666 4.229 6.884 4.229.826 0 1.622-.12 2.361-.336a.722.722 0 0 1 .598.082l1.584.926a.272.272 0 0 0 .14.047c.134 0 .24-.111.24-.247 0-.06-.023-.12-.038-.177l-.327-1.233a.582.582 0 0 1-.023-.156.49.49 0 0 1 .201-.398C23.024 18.48 24 16.82 24 14.98c0-3.21-2.931-5.837-6.656-6.088V8.89c-.135-.01-.27-.027-.407-.03zm-2.53 3.274c.535 0 .969.44.969.982a.976.976 0 0 1-.969.983.976.976 0 0 1-.969-.983c0-.542.434-.982.97-.982zm4.844 0c.535 0 .969.44.969.982a.976.976 0 0 1-.969.983.976.976 0 0 1-.969-.983c0-.542.434-.982.969-.982z"/></svg>',
+  feishu:'<svg aria-hidden="true" width="64" height="64" viewBox="0 0 24 24"><path fill="#00D6B9" d="M7.2 4.5h7.6c1.2 0 2.1.55 2.7 1.58 1.05 1.8 1.55 3.45 1.58 4.95-2.04-.62-4.2-.15-6.22 1.45C11.3 9.7 9.42 7.04 7.2 4.5Z"/><path fill="#1456B8" d="M10.8 13.55c3.3-2.93 5.72-4.24 9.47-2.52-1.2 1.45-2.27 4.18-3.86 5.43-1.67 1.31-3.9.5-5.61-.64v-2.27Z"/><path fill="#3370FF" d="M4.4 8.35c3.47 3.61 7.25 6.1 10.33 5.7 1.06-.14 2.2-.72 3.4-1.72-1.04 2.65-2.6 4.8-5.06 6-2.46 1.2-5.56.52-7.42-.72A2.76 2.76 0 0 1 4.4 15.3V8.35Z"/></svg>',
+  dingtalk:'<svg aria-hidden="true" width="64" height="64" viewBox="0 0 48 48"><path fill="#1677FF" d="M37.05 22.783c-6.758-5.216-14.378-12.128-22.73-19.538-.655-.585-1.242-.354-1.536.42-1.88 4.973-.058 9.386 2.889 11.932s7.368 4.912 10.058 6.155c.105.049.013.203-.093.163-4.953-2.182-8.397-3.765-13.07-7.368-.497-.388-1.01-.242-1.07.521-.384 4.748 2.657 8.483 6.058 9.745 2.1.781 4.398 1.212 6.53 1.474.109.015.084.178-.027.178-2.747.01-6.058-.654-8.935-1.751-.606-.233-.818.25-.722.633.491 2.008 2.974 5.076 6.926 5.73a12 12 0 0 0 2.228.115c.164 0 .208.089.154.217q-2.685 4.6-2.803 4.797c-.091.152-.036.275.156.275h3.543c.164 0 .264.106.18.246l-4.958 8.196c-.191.328.035.565.395.301s15.212-11.133 15.636-11.448c.195-.142.148-.327-.124-.327h-3.18c-.206 0-.252-.14-.111-.28.14-.141 3.602-3.594 4.837-4.888 1.283-1.35 1.938-3.825-.231-5.498"/></svg>',
+  qq:'<svg aria-hidden="true" width="64" height="64" viewBox="0 0 24 24"><path fill="#1EBAFC" d="M21.395 15.035a40 40 0 0 0-.803-2.264l-1.079-2.695c.001-.032.014-.562.014-.836C19.526 4.632 17.351 0 12 0S4.474 4.632 4.474 9.241c0 .274.013.804.014.836l-1.08 2.695a39 39 0 0 0-.802 2.264c-1.021 3.283-.69 4.643-.438 4.673.54.065 2.103-2.472 2.103-2.472 0 1.469.756 3.387 2.394 4.771-.612.188-1.363.479-1.845.835-.434.32-.379.646-.301.778.343.578 5.883.369 7.482.189 1.6.18 7.14.389 7.483-.189.078-.132.132-.458-.301-.778-.483-.356-1.233-.646-1.846-.836 1.637-1.384 2.393-3.302 2.393-4.771 0 0 1.563 2.537 2.103 2.472.251-.03.581-1.39-.438-4.673"/></svg>'
+}
+const channels={
+  wecom:['企业微信','Bot ID','Secret','扫码创建智能机器人，或填写已有机器人的凭据。'],
+  weixin:['微信','','','使用微信扫码授权 iLink 机器人，仅支持私聊。'],
+  feishu:['飞书','App ID','App Secret','开启应用机器人和长连接，订阅 im.message.receive_v1，授予收发消息权限并发布应用。'],
+  dingtalk:['钉钉','Client ID','Client Secret','在钉钉开放平台开启机器人，选择 Stream 模式并发布。'],
+  qq:['QQ','AppID','AppSecret','在 QQ 开放平台开启机器人单聊和群聊 @ 事件。沙箱模式请先添加测试账号。'],
+  wecomApp:['企业微信应用','','Secret','在企业微信后台创建自建应用，配置可信 IP。连接后按卡片中的地址设置 HTTPS 回调。'],
+  slack:['Slack','','Bot Token','开启 Socket Mode，订阅 message.im 和 app_mention。填写同一应用的 xoxb- 和 xapp- 令牌。'],
+  telegram:['Telegram','','Bot Token','从 @BotFather 获取令牌。使用长轮询，请先停用 Webhook。白名单默认关闭外部访问，私聊 /start 可获取数字 ID。'],
+  discord:['Discord','','Bot Token','在 Developer Portal 启用 Message Content Intent 并邀请机器人加入服务器。'],
+  whatsapp:['WhatsApp','','','通过 WhatsApp 的「已关联设备」扫码。使用非官方 Web 客户端，建议使用专用账号，默认仅自聊。'],
+  imessage:['iMessage','','','使用本机“信息”账号，仅接收启用后到达的私聊。需要完全磁盘访问和自动化控制“信息”的权限。']
+}
+
+const $ = selector => document.querySelector(selector)
+const esc = text => String(text ?? '').replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';')
+let channel='wecom'
+function centerChannel(el){
+  const bar=el.parentElement
+  if(bar.scrollWidth>bar.clientWidth)el.scrollIntoView({block:'nearest',inline:'center'})
+}
+$('#channels').onclick=e=>{
+  const el=e.target.closest('button')
+  const id=el?.dataset.channel
+  if(!id || busy)return
+  if(channel===id)return centerChannel(el)
+  channel=id
+  page=''
+  render()
+}
+const rpc = (op, input={}) => orca.plugin.request('im',JSON.parse(JSON.stringify({...input,op})))
+const labels = {idle:'已断开', connecting:'正在连接', online:'运行正常', selectBot:'选择 Orca Bot', reconnecting:'正在重连', taken:'已被接管', error:'连接未就绪'}
+const errors = {
+  PAIR:'主人配对已失效，请检查绑定状态后重新生成配对码。',
+  MESSAGES:'请检查“信息”登录状态，以及 Orca 的完全磁盘访问和自动化权限。',
+  WHATSAPP:'请在 ~/orca-im 安装 Baileys 7.0.0-rc14，并检查 WhatsApp Web 网络连接。',
+  CLI:'未找到 Orca CLI，请在 Orca 设置中安装命令行工具后重试。',
+  CONNECT:'未能建立渠道连接，请核对凭据、长连接配置及网络后重试。',
+  CHANGED:'最近私聊已变化，请重新检查并核对收件人。',
+  SYNC:'请选择已聊的私聊目标。群聊或未知目标不能同步。',
+  PREFERENCES:'请检查重复或空白的用户 ID、命令、模型和附件限制。',
+  BOT:'请先选择要关联的 Orca Bot。',
+  PROCESS:'无法核查旧桥接进程，未连接。请核对本机进程访问权限。',
+  LEGACY:'旧桥接仍在运行。请先确认没有在途任务，再在旧终端按 Ctrl+C，然后重试。',
+  BUSY:'请等待此机器人完成任务或接入。',
+  NETWORK:'网络连接中断，请检查网络后重试。',AUTH:'认证失败或已过期，请核对凭据并重新接入。',
+  NO_LEGACY:'没有找到权限正确的旧绑定，请手动接入。', TAKEN:'其他客户端已接管，已停止自动重连。请先退出另一客户端。',
+  CONFIG:'请核对 Bot ID、Secret 和专属会话。', SESSION:'专属会话不可用或仍在工作，请在 Orca 中核查。',
+  STORAGE:'无法读写本机配置，请检查插件权限后重试。', KEYRING:'系统密钥库不可用，已禁止保存和连接。请解锁密钥库后重启 Orca。',
+  QR:'暂时无法获取扫码授权，请重新生成二维码。',
+  QR_EXPIRED:'二维码已失效，请重新生成。',DUPLICATE:'该机器人或会话已绑定，请选择已有接入或使用新的专属会话。',
+  DELIVERY:'未能确认任务归属或发送结果。请先检查专属会话，避免重复执行。',HOST:'无法读取机器人状态，请检查插件权限。'
+}
+let model={profiles:[],state:'idle'}, page='', scan, previous, busy=false, qrTimer, opened=new Set(), removing
+const adding = () => model.selected && !model.profiles.some(p=>p.key===model.selected)
+let choices=[]
+const selector = (bots,current) => '<select name="orcaId" required><option value="">请选择 Orca Bot</option>'+bots.map(b=>'<option value="'+esc(b.id)+'" '+(b.id===current?'selected ':'')+(b.disabled?'disabled':'')+'>'+esc(b.name)+' · '+esc(b.id.slice(-6))+(b.paused?'（已暂停）':b.disabled?'（不可用）':'')+'</option>').join('')+'</select>'
+const button = (op,label,kind='',disabled=false) => `<button type="button" class="ddt-button" data-op="${op}" data-kind="${kind}" ${disabled?'disabled':''}>${label}</button>`
+const actions = html => '<div class="dim-viewActions">'+html+'</div>'
+const card = (body,cls='') => '<section class="dim-surfaceCard '+cls+'">'+body+'</section>'
+function notice(code) {
+  const el=$('#notice')
+  el.hidden=!code
+  el.className='dim-statusNotice'
+  el.textContent=errors[code] || code || ''
+}
+function timeLeft() {
+  const expires = scan?.expires
+  if (!expires || !$('#clock')) return
+  const secs=Math.max(0,Math.ceil((expires-Date.now())/1000))
+  $('#clock').textContent=Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0')
+  if ($('#bar')) $('#bar').style.width=Math.min(100,secs*100/scan.duration)+'%'
+  if (!secs && scan) { cancelQR().catch(()=>{}); page='qrError'; render(); notice('QR_EXPIRED') }
+}
+setInterval(timeLeft,1000)
+function account(p) {
+  const {state,active,reason}=p
+  const linked=choices.find(b=>b.id===p.orcaId)
+  const tone=state==='online'?'success':state==='error'?'error':'warning'
+  const checked=new Date(p.changed).toLocaleTimeString('zh-CN',{hour12:false})
+  const controls=['online','connecting','reconnecting'].includes(state)
+    ? (state==='online'?button('check','检查连接','',active):'')+button('disconnect','断开连接','',active)
+    : button('retry',state==='idle'?'连接':'重试连接','',active)
+  return `<details class="dim-botCard dim-botCardBody" data-key="${esc(p.key)}" ${opened.has(p.key)?'open':''}>
+  <summary class="dim-botCardTop"><div class="dim-botIdentity"><div class="dim-botAvatar">${logos[channel]}</div><div class="dim-botName"><div class="aliasRow"><h3>${esc(p.name)}</h3><button class="link" data-op="rename" title="修改别名" aria-label="修改别名"><svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"><path d="M15 5l4 4M4 20l5-1L21 7a2.8 2.8 0 0 0-4-4L5 15z"/></svg></button></div><p>${esc(linked?.name || p.orcaName || '待核验')} · ${esc(p.bot)}</p></div></div>
+  <div class="dim-botCardTools"><div class="dim-botHealthGroup"><span class="dim-botHealth"><i class="dim-healthDot" data-tone="${tone}"></i>${labels[state]}</span><small>最近检查 ${checked}</small></div>
+  <span class="toggle"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M9 4l1-2h4l1 2 3 2 2 0 2 4-2 2 0 2 1 2-2 3-3 0-2 2-4 0-2-2-3 0-2-3 1-2 0-3-2-2 2-3 3 0Z"/></svg><svg class="chevron" width="12" height="16" viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 6 6 10 10 6"/></svg></span></div></summary>
+  <div class="settings stack">${reason?'<p role="alert">'+esc(errors[reason])+'</p>':''}
+  ${p.callback?'<div class="row">本机回调地址<code>'+esc(p.callback)+'</code><p>将公网 HTTPS 同路径反向代理至此地址，在企业微信后台验证回调。</p></div>':''}
+  <div class="row binding"><label class="dim-credentialField"><span>关联 Orca Bot · ${choices.filter(b=>!b.disabled).length} 个可用</span>${selector(choices,p.orcaId)}</label>${button('choose','更换','',active || !choices.length)}</div>
+  <div class="row">专属会话 ${p.owner?'<code>'+esc(p.title || '')+' '+esc(p.session)+'</code>':'<span>按私聊和群聊分别创建</span>'}</div>
+  <div class="row">新会话模型 <span>${esc([p.model || '跟随 Bot 默认',p.effort].filter(Boolean).join(' · '))}</span></div>
+  ${button('settings','更多设置')}
+  <div class="row">${p.owner?(p.access?'已配置其他访问 · 本人':'仅本人私聊')+' <code>'+esc(p.owner)+'</code>':p.access?'按访问设置接收消息':'白名单为空，暂不接收消息'}</div>
+  <div class="row">任务模式 <span>${active?'处理中 · '+active:p.owner?'敏感操作单次授权':'无本人身份，仅发送只读指令'}</span></div>
+  <details class="diagnostic"><summary>连接诊断</summary><p>${channels[channel][0]} · ${({weixin:'iLink',wecomApp:'HTTP 回调',telegram:'Bot API',imessage:'Messages',slack:'Socket Mode'})[channel] || 'WebSocket'} · ${labels[state]}<br>状态码 ${esc(reason || '—')}<br>最近检查 ${checked} · ${state==='online'?'随 Orca 恢复连接':'未在线'}</p>${p.lastError?'<p>上次消息异常 '+esc(p.lastError.code)+' · '+new Date(p.lastError.time).toLocaleString()+'</p>':''}${button('copy','复制诊断信息')}</details>
+  ${removing===p.key ? '<strong>移除此机器人？</strong><p>将断开连接，删除插件内的凭据和会话映射。平台机器人和旧终端绑定会保留。</p>'+actions(button('keep','保留机器人')+button('remove','确认移除接入','danger')) : actions(controls+button('askRemove','移除接入','danger',!!active))}
+  </div></details>`
+}
+function accessSelector(hasOwner,value){
+  const modes=[['allowlist',hasOwner?'仅本人私聊':'仅白名单'],
+    ['open',['weixin','wecomApp','imessage'].includes(channel)?'开放私聊（含命令）':'开放私聊和群聊（含命令）']]
+  return '<label class="dim-credentialField"><span>访问范围</span><select name="access">'+
+    options(modes,value==='open'?'open':'allowlist')+'</select></label>'+
+    (hasOwner?'':'<p class="note wide">白名单为空时不处理普通消息和命令。接入后可在「更多设置 → 访问设置」添加用户。</p>')
+}
+function render() {
+  const nav=$('#channels')
+  if(!nav.childElementCount){
+    nav.innerHTML=Object.entries(channels)
+      .filter(([id])=>id!=='imessage' || model.platform==='darwin')
+      .map(([id,[name]])=>'<button class="channel" data-channel="'+id+'">'+logos[id]+name+'</button>').join('')
+  }
+  if(adding() && model.channel)channel=model.channel
+  const [label,,,hint]=channels[channel]
+  const {state,reason}=model
+  const profiles=model.profiles.filter(p=>(p.channel || 'wecom')===channel)
+
+  const manual=page==='manual'
+  const tools=$('.dim-credentialButton')
+  tools.setAttribute('aria-pressed',String(manual))
+  tools.querySelector('span').textContent=manual?'收起凭据':'手动接入'
+  const pending=!!(adding() || scan || page==='starting')
+  for(const el of document.querySelectorAll('[data-channel]')){
+    el.disabled=pending
+    const active=el.dataset.channel===channel
+    if(active && el.getAttribute('aria-pressed')!=='true')centerChannel(el)
+    el.setAttribute('aria-pressed',String(active))
+  }
+  const qr=['wecom','weixin','feishu','qq','dingtalk','whatsapp'].includes(channel)
+  tools.hidden=['weixin','whatsapp'].includes(channel)
+  $('.dim-scanButton').hidden=!qr
+  tools.disabled=!!(model.locked || pending)
+  $('.dim-scanButton').disabled=tools.disabled
+  $('.dim-scanButton span').textContent=pending?'正在接入':'扫码接入机器人'
+  $('.dim-onlineBadge').hidden=!profiles.length
+  $('.dim-onlineBadge').textContent=profiles.filter(p=>p.state==='online').length+' / '+profiles.length+' 在线'
+  $('#list').innerHTML=profiles.length?'<h2>已接入的机器人 <span class="help" title="每个机器人独立连接，使用各自专属会话">?</span></h2>'+profiles.map(account).join(''):''
+  const stage=$('#stage')
+  notice(adding() || model.locked || !model.profiles.length ? reason : null)
+  if (manual) return
+  if (page==='starting') {
+    stage.innerHTML=card('<div class="dim-specialView" aria-busy="true"><div class="spinner"></div>正在申请'+label+'二维码…</div>')
+    return
+  }
+  if (scan) {
+    stage.innerHTML=card(`<div class="dim-surfaceBody dim-qrLayout"><div class="dim-qrColumn">
+    <div class="dim-qrFrame"><img alt="用于绑定${label}机器人的一次性二维码" src="${esc(scan.image)}"></div>
+    <div class="dim-countdown"><div class="dim-countdownTop">当前二维码有效时间<strong id="clock"></strong></div><div class="dim-progress"><span id="bar"></span></div></div></div>
+    <div class="dim-qrCopy"><span class="dim-stateLabel"><i class="dim-stateDot" data-tone="warning"></i>等待${label} App 扫码</span>
+    <h3>使用${label} App 完成机器人授权</h3><p>请核对授权页面上的机器人和权限。凭据由本机插件接收，无需手动复制。</p>
+    <ol class="dim-steps"><li>打开${label} App，扫描二维码</li><li>在${label} 授权页确认接入</li><li>返回此处选择 Orca Bot 和访问范围</li></ol>
+    ${scan.verify?'<form id="verify" class="stack"><label>微信验证码<input name="code" required maxlength="32" autocomplete="one-time-code"></label><button type="submit">提交验证码</button></form>':''}
+    ${actions(button('newQR','重新生成二维码')+button('cancel','取消'))}</div></div>`)
+  } else if (page==='qrError') {
+    stage.innerHTML=card('<div class="dim-inlineError"><h3>'+label+'机器人没有绑定完成</h3>'+actions(button('newQR','重新生成二维码','primary')+button('cancel','关闭'))+'</div>')
+  } else if (state==='selectBot') {
+    const selected=$('#stage [name=orcaId]')?.value
+    const access=$('#stage [name=access]')?.value
+    stage.innerHTML=card(`<div class="dim-surfaceBody stack">
+      <h3>${label}已授权</h3>
+      <label class="dim-credentialField"><span>关联 Orca Bot</span>${selector(choices,selected)}</label>
+      ${accessSelector(['weixin','feishu','qq','whatsapp'].includes(channel),access)}
+      <p>开放后其他用户也能使用关联 Bot，请核对其工具权限。</p>
+      ${actions(button('link','完成接入','primary')+button('disconnect','取消'))}</div>`)
+  } else if (adding() && ['connecting','reconnecting'].includes(state)) {
+    stage.innerHTML=card('<div class="dim-specialView"><div class="spinner"></div><h3>'+(model.awaitingBot?label+'已授权，正在连接机器人':labels[state]+'机器人')+'</h3>'+actions(button('disconnect','取消连接','',!!model.active))+'</div>')
+  } else if (['error','taken'].includes(state) && adding()) {
+    stage.innerHTML=card('<div class="dim-inlineError"><h3>'+label+'机器人没有绑定完成</h3><code>'+esc(reason)+'</code>'+actions(button(model.selected?'retry':'refresh','重试连接','primary',model.locked)+button('disconnect','关闭'))+'</div>')
+  } else if (!profiles.length) {
+    stage.innerHTML=card(`<div class="dim-surfaceBody dim-emptyView"><div class="dim-emptyCopy">
+    <div class="dim-stateLabel"><i class="dim-stateDot"></i>尚未绑定${label}机器人</div>
+    <h3>${qr?'使用'+label+' App 扫码':'接入'+label}</h3>
+    <p>${!qr || ['weixin','wecom','whatsapp'].includes(channel)?hint:'扫码后按提示授权。已有机器人也可以选择手动接入。'}</p>
+    ${actions((qr?button('qr','生成'+label+'二维码','primary',model.locked):button('manual','配置'+label,'primary',model.locked))+
+
+      (channel==='wecom'?button('legacy','沿用本机绑定','',model.locked):''))}</div>
+    <div class="dim-emptyBrand">${logos[channel]}</div></div>`)
+  } else stage.innerHTML=''
+  timeLeft()
+}
+async function form(type) {
+  previous=null
+  const [label,idLabel,secretLabel,hint]=channels[channel]
+  const old=type==='legacy'
+  const info=await rpc(old?'legacy':'bots')
+  if(info.error) return notice(info.error)
+  if(old) previous=info
+  else choices=info.bots
+  page='manual'
+  render()
+  const field=(title,html)=>'<label class="dim-credentialField"><span>'+title+'</span>'+html+'</label>'
+  const input=(label,name,privateField=false,required=true)=>field(label,
+    '<input name="'+name+'" '+(privateField?'type="password" autocomplete="new-password" ':'')+
+    (required?'required ':'')+'maxlength="1024" placeholder="'+label+'">')
+  let credentials=old?'<div class="row wide">Bot ID '+esc(info.bot)+' · 本人 '+esc(info.owner)+' · 会话 '+esc(info.session)+'</div>':
+    idLabel?input(idLabel,'botId'):''
+  if(secretLabel)credentials+=input(secretLabel,'secret',true)
+  if(channel==='slack')credentials+=input('App Token','appToken',true)
+  if(channel==='wecomApp')credentials=input('Corp ID','corpId')+input('AgentId','agentId')+credentials+
+    input('Token','callbackToken',true)+input('EncodingAESKey','aesKey',true)
+  if(channel==='telegram')credentials+=input('私聊白名单 User ID（可选）','userId',false,false)
+  if(channel==='imessage')credentials=input('允许的手机号（含区号）或 Apple ID 邮箱','userId')+
+    '<label class="wide"><input type="checkbox" name="confirmed" required> 同意读取新到的 iMessage 私聊并以本人身份回复白名单联系人</label>'
+  $('#stage').innerHTML=card(`<h3 class="dim-credentialTitle">${old?'沿用本机绑定':'接入'+label}</h3>
+    <form class="dim-credentialForm" autocomplete="off">
+    ${credentials}
+    ${field('机器人名称','<input name="name" maxlength="32" placeholder="${label}机器人">')}
+    ${old?'':field('关联 Orca Bot',selector(info.bots))+(channel==='imessage'?'':accessSelector(false))}
+    <p class="note wide">${old?'':hint}先停止同一机器人的旧客户端。每个私聊和群聊独立创建会话。开放后其他用户也能使用关联 Bot，请核对其工具权限。凭据由本机系统密钥库保护。</p>
+    ${old?'<label class="wide"><input type="checkbox" name="confirmed" required> 我已核对并确认沿用此机器人、本人和专属会话</label>':''}
+    <div class="dim-viewActions dim-credentialActions"><button class="ddt-button" data-kind="primary" disabled>绑定并连接</button>${button('cancel','取消')}</div></form>`,'dim-credentialPanel')
+  const f=$('#stage form')
+  f.oninput=()=>{f.querySelector('[data-kind=primary]').disabled=!f.checkValidity()}
+  f.onsubmit=e=>{
+    e.preventDefault()
+    const data=Object.fromEntries(new FormData(f))
+    for(const el of f.querySelectorAll('input[type=password]'))el.value=''
+    work(async()=>{
+      const result=await rpc(old?'import':'bind',{...data,channel,confirmed:!!data.confirmed,key:previous?.key || ''})
+      if(result.error) { f.oninput(); return notice(result.error) }
+      page=''
+      apply(result)
+    })
+  }
+}
+function apply(result) {
+  if(result.error) return notice(result.error)
+  if(result.selected && result.selected!==model.selected) opened.add(result.selected)
+  model=result
+  render()
+}
+async function refresh(reload=false) {
+  const result=await rpc('state')
+  if((reload && result.profiles.length) || (result.state==='selectBot' && model.state!=='selectBot')) choices=(await rpc('bots')).bots || []
+  apply(result)
+}
+async function cancelQR() {
+  clearTimeout(qrTimer)
+  const attemptId=scan?.attemptId
+  scan=null
+  if(attemptId)await rpc('cancelQR',{attemptId})
+}
+window.addEventListener('pagehide',()=>cancelQR().catch(()=>{}))
+async function newQR() {
+  page='starting'
+  await cancelQR()
+  render()
+  const result=await rpc('qr',{channel}).catch(()=>({error:'QR'}))
+  if(result.error){ page='qrError';render();return notice(result.error) }
+  page=''
+  scan=result
+  scan.duration=Math.max(1,(result.expires-Date.now())/1000)
+  render()
+  const poll=async verifyCode=>{
+    if(scan!==result)return
+    try {
+      const reply=await rpc('poll',{attemptId:result.attemptId,verifyCode})
+      if(scan!==result)return
+      if(reply.verify){
+        result.verify=true
+        render()
+        return
+      }
+      if(reply.waiting){qrTimer=setTimeout(poll,result.pollIntervalMs || 3000);return}
+      scan=null
+      if(reply.error){page='qrError';render();notice(reply.error)}
+      else apply(reply)
+    } catch {if(scan===result){scan=null;page='qrError';render();notice('QR')}}
+  }
+  result.poll=poll
+  qrTimer=setTimeout(poll,result.pollIntervalMs || 3000)
+}
+$('#stage').addEventListener('submit',e=>{
+  if(e.target.id!=='verify' || !scan)return
+  e.preventDefault()
+  const code=e.target.elements.code.value.trim()
+  if(!code)return
+  scan.verify=false
+  render()
+  scan.poll(code)
+})
+async function work(fn) {
+  if(busy)return
+  busy=true
+  notice('')
+  $('main').inert=true
+  try {await fn()} catch {notice('HOST')} finally {busy=false;$('main').inert=false}
+}
+document.addEventListener('toggle',e=>{
+  const key=e.target.dataset.key
+  if(key && e.target.isConnected) e.target.open?opened.add(key):opened.delete(key)
+},true)
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-op]')
+  if(!el)return
+  e.preventDefault()
+  const op=el.dataset.op
+  const key=el.closest('[data-key]')?.dataset.key || model.selected
+  work(async()=>{
+    if(op==='settings')return settingsDialog(model.profiles.find(p=>p.key===key))
+    if(op==='copy'){
+      const text=el.closest('.diagnostic').querySelector('p').innerText
+      try{await navigator.clipboard.writeText(text);notice('诊断信息已复制。')}
+      catch{notice(text)}
+      return
+    }
+    if(op==='choose'){
+      const dialog=$('#switch')
+      const p=model.profiles.find(p=>p.key===key)
+      const id=el.closest('[data-key]').querySelector('select').value
+      const target=choices.find(b=>b.id===id && !b.disabled)
+      if(!target || id===p.orcaId)return notice('请先在卡片中选择其他可用的 Orca Bot。')
+      $('#switchTitle').textContent='将「'+p.name+'」关联到「'+target.name+'」？'
+      dialog.returnValue=''
+      dialog.onclose=()=>{if(dialog.returnValue==='save')work(async()=>apply(await rpc('switch',{key,orcaId:id,confirmed:true})))}
+      dialog.showModal()
+      return
+    }
+    if(op==='rename'){
+      const dialog=$('#alias')
+      $('#aliasName').value=model.profiles.find(p=>p.key===key).name
+      dialog.returnValue=''
+      dialog.onclose=()=>{if(dialog.returnValue==='save')work(async()=>apply(await rpc('rename',{key,name:$('#aliasName').value})))}
+      dialog.showModal()
+      return
+    }
+    if(op==='refresh')return refresh(true)
+    if(op==='qr'||op==='newQR')return newQR()
+    if(op==='manual' && page!=='manual' || op==='legacy')return form(op)
+    if(op==='cancel'||op==='manual'){
+      await cancelQR()
+      page='';return render()
+    }
+    if(op==='askRemove'||op==='keep'){removing=op==='keep'?null:key;return render()}
+    const orcaId=$('#stage [name=orcaId]')?.value
+    if(op==='link' && !orcaId)return notice('BOT')
+    const reply=await rpc(op,{key,orcaId,access:$('#stage [name=access]')?.value,confirmed:op==='remove'})
+    if(op==='remove')removing=null
+
+    apply(reply)
+    if(op==='check'&&!reply.error){
+      notice('连接正常，专属会话可用。')
+      if(!reply.testTarget)return
+      const dialog=$('#testMessage')
+      const p=reply.profiles.find(item=>item.key===key)
+      $('#testRecipient').textContent='是否通过「'+p.name+'」向最近私聊账号 '+p.lastDirect+' 发送「IM for Orca 连接测试成功」？'
+      dialog.returnValue=''
+      dialog.onclose=()=>{
+        if(dialog.returnValue==='send')work(async()=>{
+          const sent=await rpc('testMessage',{key,destination:reply.testTarget,confirmed:true})
+          notice(sent.delivered?'已发送连接测试消息。':sent.error)
+        })
+      }
+      dialog.showModal()
+    }
+  })
+})
+orca.plugin.on('im.changed',()=>refresh().catch(()=>notice('HOST')))
+refresh(true).catch(()=>notice('HOST'))
+</script>
+</body></html>
