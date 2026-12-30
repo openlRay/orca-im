@@ -1,0 +1,17 @@
+{
+  "manifestVersion": 2,
+  "id": "im-wecom",
+  "name": "Orca IM",
+  "version": "0.3.1",
+  "description": "企业微信智能机器人 · 私聊、群聊与专属 Orca Bot 会话",
+  "engines": {"orca": ">=1.4.248"},
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "worker.mjs",
+  "contributes": {
+    "panels": [{"id":"wecom","title":"Orca IM","icon":"bot","entry":"index.html","ui":"html"}],
+    "commands": [{"id":"im.open","title":"打开 Orca IM · 企业微信"}],
+    "statusBarItems": [{"id":"im","icon":"bot","text":"企微","tooltip":"打开 Orca IM","command":"im.open"}]
+  },
+  "capabilities": [{"kind":"storage:own"},{"kind":"secrets:own"}]
+}

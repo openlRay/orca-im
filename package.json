@@ -1,0 +1,21 @@
+{
+  "name": "orca-im",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test bridge.test.js plugin-src/*.test.js",
+    "start": "node main.js",
+    "task": "node main.js task",
+    "readonly": "node main.js readonly",
+    "pair": "node main.js pair",
+    "build": "node plugin-src/build.js"
+  },
+  "dependencies": {
+    "@wecom/aibot-node-sdk": "1.0.7"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "jsdom": "^28.1.0",
+    "qrcode": "^1.5.4"
+  }
+}
