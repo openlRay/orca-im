@@ -147,9 +147,14 @@ test('在途拒绝切换，插话只追加到当前任务，仍校验原回执',
   assert.deepEqual(errors,[])
 })
 
+async function mediaRoot(t){
+  const root=await mkdtemp(join(tmpdir(),'im-test-'))
+  t.after(()=>rm(root,{recursive:true,force:true}))
+  return join(root,'.local')
+}
+
 test('附件限制、来源与返回目录校验',async t=>{
-  const dir=await mkdtemp(join(tmpdir(),'im-test-'))
-  t.after(()=>rm(dir,{recursive:true,force:true}))
+  const dir=await mediaRoot(t)
   const session=randomUUID()
   const files=[{url:'https://work.weixin.qq.com/image'}]
   const load=async()=>new Response(Buffer.from([255,216,1]))
@@ -289,8 +294,7 @@ test('授权语句只接受本人纯文字原文，引用、语音、前后空�
 })
 
 test('媒体失败诊断只包含阶段、域名和状态码，不泄露签名或凭据',async t=>{
-  const dir=await mkdtemp(join(tmpdir(),'im-test-'))
-  t.after(()=>rm(dir,{recursive:true,force:true}))
+  const dir=await mediaRoot(t)
   const receive=async(url,response)=>attachments(dir,randomUUID(),[{url,aeskey:'private'}],defaults,async()=>response)
   await assert.rejects(receive('https://external.example/test?token=private'),e=>e.mediaCode==='HOST external.example')
   await assert.rejects(receive('https://work.weixin.qq.com/test?token=private',new Response('',{status:403})),e=>e.mediaCode==='HTTP 403')
@@ -298,8 +302,7 @@ test('媒体失败诊断只包含阶段、域名和状态码，不泄露签名�
 })
 
 test('企微附件允许腾讯 COS 广州节点，不接受相似后缀、非 HTTPS、额外端口或重定向',async t=>{
-  const dir=await mkdtemp(join(tmpdir(),'im-cos-'))
-  t.after(()=>rm(dir,{recursive:true,force:true}))
+  const dir=await mediaRoot(t)
   const host='wecom-123456.cos.ap-guangzhou.myqcloud.com'
   const session=randomUUID()
   const receive=url=>attachments(dir,session,[{url}],defaults,async(_,opts)=>{

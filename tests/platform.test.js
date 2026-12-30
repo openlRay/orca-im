@@ -100,7 +100,7 @@ test('私有目录创建和权限检查，拒绝其他用户可读的目录',t=>
   if(process.platform==='win32'){
     const icacls=join(process.env.SystemRoot,'System32','icacls.exe')
     execFileSync(icacls,[dir,'/grant','*S-1-1-0:(R)'],{windowsHide:true})
-    assert.throws(()=>checkLocal(dir,true),{status:1})
+    assert.throws(()=>checkLocal(dir,true),{status:2})
   }else{
     chmodSync(dir,0o755)
     assert.throws(()=>checkLocal(dir,true))

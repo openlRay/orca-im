@@ -63,31 +63,39 @@ export function runOrca(args,timeout){
   return run(file,args,{env,timeout,windowsHide:true})
 }
 
-// Windows 的 mode 和 uid 不能反映 NTFS 权限。只为新目录设置 ACL，已有文件只检查。
+// 提权进程的默认所有者可能是管理员组。只为新目录指定当前用户，已有路径只校验。
 const aclCheck=`
 $ErrorActionPreference='Stop'
 $path=$env:IM_CHECK_PATH
-$me=[System.Security.Principal.WindowsIdentity]::GetCurrent().User
+$identity=[System.Security.Principal.WindowsIdentity]::GetCurrent()
+$me=$identity.User
 $item=if ($env:IM_DIRECTORY -eq '1') {[IO.DirectoryInfo]::new($path)} else {[IO.FileInfo]::new($path)}
 function Read-LocalAcl {
   if ($PSVersionTable.PSEdition -eq 'Core') {return [IO.FileSystemAclExtensions]::GetAccessControl($item)}
   return $item.GetAccessControl()
 }
 $acl=Read-LocalAcl
-if ($acl.GetOwner([System.Security.Principal.SecurityIdentifier]).Value -ne $me.Value) {exit 1}
+$owner=$acl.GetOwner([System.Security.Principal.SecurityIdentifier]).Value
+$adminOwner=($owner -eq 'S-1-5-32-544' -and $owner -eq $identity.Owner.Value)
+if ($owner -ne $me.Value -and !$adminOwner) {throw 'Unexpected NTFS owner'}
 if ($env:IM_NEW_DIR -eq '1') {
+  $acl.SetOwner($me)
   $acl.SetAccessRuleProtection($true,$false)
   $rule=[System.Security.AccessControl.FileSystemAccessRule]::new($me,'FullControl','ContainerInherit,ObjectInherit','None','Allow')
   $acl.SetAccessRule($rule)
   if ($PSVersionTable.PSEdition -eq 'Core') {[IO.FileSystemAclExtensions]::SetAccessControl($item,$acl)}
   else {$item.SetAccessControl($acl)}
   $acl=Read-LocalAcl
+  if ($acl.GetOwner([System.Security.Principal.SecurityIdentifier]).Value -ne $me.Value) {throw 'Could not set private directory owner'}
 }
 $trusted=@($me.Value,'S-1-5-18','S-1-5-32-544')
 $rules=$acl.GetAccessRules($true,$true,[System.Security.Principal.SecurityIdentifier])
-if ($rules.Count -eq 0) {exit 1}
+if ($rules.Count -eq 0) {throw 'Missing NTFS access rules'}
 foreach ($rule in $rules) {
-  if ($rule.AccessControlType -eq 'Allow' -and $rule.IdentityReference.Value -notin $trusted) {exit 1}
+  if ($rule.AccessControlType -eq 'Allow' -and $rule.IdentityReference.Value -notin $trusted) {
+    [Console]::Error.WriteLine('Untrusted NTFS access rule')
+    exit 2
+  }
 }
 exit 0`
 
