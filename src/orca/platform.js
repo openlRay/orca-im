@@ -68,14 +68,20 @@ const aclCheck=`
 $ErrorActionPreference='Stop'
 $path=$env:IM_CHECK_PATH
 $me=[System.Security.Principal.WindowsIdentity]::GetCurrent().User
-$acl=Get-Acl -LiteralPath $path
+$item=if ($env:IM_DIRECTORY -eq '1') {[IO.DirectoryInfo]::new($path)} else {[IO.FileInfo]::new($path)}
+function Read-LocalAcl {
+  if ($PSVersionTable.PSEdition -eq 'Core') {return [IO.FileSystemAclExtensions]::GetAccessControl($item)}
+  return $item.GetAccessControl()
+}
+$acl=Read-LocalAcl
 if ($acl.GetOwner([System.Security.Principal.SecurityIdentifier]).Value -ne $me.Value) {exit 1}
 if ($env:IM_NEW_DIR -eq '1') {
   $acl.SetAccessRuleProtection($true,$false)
   $rule=[System.Security.AccessControl.FileSystemAccessRule]::new($me,'FullControl','ContainerInherit,ObjectInherit','None','Allow')
   $acl.SetAccessRule($rule)
-  Set-Acl -LiteralPath $path -AclObject $acl
-  $acl=Get-Acl -LiteralPath $path
+  if ($PSVersionTable.PSEdition -eq 'Core') {[IO.FileSystemAclExtensions]::SetAccessControl($item,$acl)}
+  else {$item.SetAccessControl($acl)}
+  $acl=Read-LocalAcl
 }
 $trusted=@($me.Value,'S-1-5-18','S-1-5-32-544')
 $rules=$acl.GetAccessRules($true,$true,[System.Security.Principal.SecurityIdentifier])
@@ -90,11 +96,14 @@ export function checkLocal(file,directory,created=false){
   if(!(directory?st.isDirectory():st.isFile() && st.nlink===1))throw Error()
   if(process.platform==='win32'){
     const root=process.env.SystemRoot
-    const powershell=win32.join(root,'System32','WindowsPowerShell','v1.0','powershell.exe')
-    // 保留 PowerShell 启动所需的系统和用户目录，通过空管道显式结束输入。
+    // 直接读写 .NET 文件权限，避免启动时自动发现和加载 ACL 模块。
+    const programFiles=process.env.ProgramFiles || win32.join(win32.parse(root).root,'Program Files')
+    const core=win32.join(programFiles,'PowerShell','7','pwsh.exe')
+    const powershell=executable(core)?core:win32.join(root,'System32','WindowsPowerShell','v1.0','powershell.exe')
     const env=systemEnv('win32',process.env)
     execFileSync(powershell,['-NoLogo','-NoProfile','-NonInteractive','-Command',aclCheck],{
-      env:{...env,SystemRoot:root,WINDIR:root,IM_CHECK_PATH:resolve(file),IM_NEW_DIR:created?'1':'0'},
+      env:{...env,SystemRoot:root,WINDIR:root,ProgramFiles:programFiles,POWERSHELL_TELEMETRY_OPTOUT:'1',
+        IM_CHECK_PATH:resolve(file),IM_DIRECTORY:directory?'1':'0',IM_NEW_DIR:created?'1':'0'},
       timeout:10000,windowsHide:true,input:'',stdio:'pipe'
     })
   }else if(st.uid!==process.getuid() || (st.mode&0o077))throw Error()
