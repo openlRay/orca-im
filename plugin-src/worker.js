@@ -7,12 +7,15 @@ import { promisify } from 'node:util'
 import { WSClient } from '@wecom/aibot-node-sdk'
 import QRCode from 'qrcode'
 import { WecomQrAuth } from './qr-auth.mjs'
+import {textClient,names} from './channels.js'
+import {weixinQr} from './weixin.js'
+import {feishuQr,dingtalkQr,qqQr} from './registration.js'
 import {routes} from './routes.js'
 import {delivery,destinations,recover} from './delivery.js'
 import {chat} from './chat.js'
 import {defaults,models,preferences} from './preferences.js'
 import {sessions} from './commands.js'
-import { localCommand, agent, checkDedicatedChat, pairCandidate, validConfig, validTarget } from '../bridge.js'
+import { localCommand, agent, checkDedicatedChat, validConfig, validTarget } from '../bridge.js'
 
 const run = promisify(execFile)
 const cli = '/Applications/Orca.app/Contents/Resources/bin/orca'
@@ -23,8 +26,10 @@ const legacyData = join(oldRoot, '.local')
 const local = existsSync(legacyData) ? legacyData : join(root, '.local')
 const mask = s => s.length > 8 ? s.slice(0, 4) + '••••' + s.slice(-4) : '••••'
 const hash = value => createHash('sha256').update(value).digest('hex')
+// 保持旧企微绑定和去重键不变，其他渠道按来源隔离同名 ID。
+const profileKey = ({channel,botId}) => hash(!channel || channel==='wecom'?botId:channel+'\0'+botId)
 const noop = () => {}
-const logger = { debug: noop, info: noop, warn: noop, error: noop }
+const logger = { log: noop, trace: noop, debug: noop, info: noop, warn: noop, error: noop }
 function check(path, directory) {
   const st = lstatSync(path)
   if (st.uid !== process.getuid() || (st.mode & 0o077) || !(directory ? st.isDirectory() : st.isFile())) throw Error()
@@ -66,10 +71,11 @@ async function oldRunning() {
 
 export async function start(orca, {
   call = agent, runLocal = localCommand, running = oldRunning, readLegacy = legacy, dedup = claim,
-  create = options => new WSClient(options), qr = new WecomQrAuth()
+  create = options => new WSClient(options), createText = textClient, qr = new WecomQrAuth()
 } = {}) {
   const directory = routes(runLocal)
   const slots = new Map()
+  const registrations={wecom:qr,weixin:weixinQr,feishu:feishuQr,dingtalk:dingtalkQr,qq:qqQr}
   let scan, locked = false, stopped = false, problem = '', selected
   let enabled = new Set(), profiles = []
   let serial = Promise.resolve()
@@ -91,7 +97,19 @@ export async function start(orca, {
     await orca.secrets.set('profiles',JSON.stringify(items))
     profiles = items
   }
+  function initialPreferences(channel,access){
+    if(access==null)access=channel==='weixin'?'allowlist':'open'
+    if(access!=='open')return defaults
+    const scope={mode:'open',open:{defaultCanExecuteCommands:true,commandPermissionOverrides:[]},allowlist:{users:[]}}
+    return {...defaults,access:{direct:scope,group:scope}}
+  }
   async function target(profile,id,title) {
+    // 平台未提供本人标识时，按实际联系人或群首次来信创建会话。
+    if(profile.owner===null){
+      const bot=(await directory.list()).find(b=>b.id===id && !b.disabled)
+      if(!bot)throw Error()
+      return {...profile,orcaId:id,orcaName:bot.name}
+    }
     const next = await directory.resolve(profile,id,title)
     if (!validTarget(next)) throw Error()
     for (const p of profiles) {
@@ -113,27 +131,27 @@ export async function start(orca, {
     const key = draft() || (slots.has(selected) ? selected : null)
     const status = slots.get(key)?.status()
     const cards = [...slots.values()].map(s=>s.status()).filter(p=>saved(p.key))
-    return {state:status?.state || (problem?'error':'idle'),reason:problem || status?.reason,
-      selected:key, awaitingBot:!!status && !status.orcaId && !saved(key), pairing:status?.pairing,active:status?.active || 0,locked,profiles:cards}
+    return {channel:status?.channel,state:status?.state || (problem?'error':'idle'),reason:problem || status?.reason,
+      selected:key, awaitingBot:!!status && !status.orcaId && !saved(key), active:status?.active || 0,locked,profiles:cards}
   }
   function notify() {
     if (stopped) return
     const {profiles:cards} = view()
     const online = cards.filter(p=>p.state==='online').length
-    const text = '企微 · '+online+'/'+cards.length+' 在线'
+    const label=cards.length && cards.every(p=>p.channel==='wecom')?'企微':'IM for Orca'
+    const text = label+' · '+online+'/'+cards.length+' 在线'
     orca.host.call('statusBar.update',{id:'im',text,tone:online?'success':'neutral',tooltip:text}).catch(noop)
     orca.panels.post('im.changed', {})
   }
   function slot(current) {
-    let lastDirect=current.owner,outbound,syncTimer,lastError,client, pair, expiry, active = 0, state = 'idle', reason = '', changed = Date.now()
+    let lastDirect=current.owner,outbound,syncTimer,lastError,client, active = 0, state = 'idle', reason = '', changed = Date.now()
     function status() {
-      return {key:current.key,bot:mask(current.botId),session:mask(current.session || ''),owner:mask(current.owner || ''),
+      return {key:current.key,channel:current.channel || 'wecom',bot:mask(current.botId),session:mask(current.session || ''),owner:current.owner?mask(current.owner):null,
         lastError,lastDirect:lastDirect?mask(lastDirect):null,model:current.choice?.model ?? current.preferences?.model,
         effort:current.choice?.effort ?? current.preferences?.effort,access:current.preferences?.access && ['direct','group'].some(k=>{
           const scope=current.preferences.access[k]
           return scope.mode==='open' || scope.allowlist.users.length
-        }),title:current.sessions?.[current.session]?.title,name:current.name,orcaId:current.orcaId,orcaName:current.orcaName,state,reason,active,changed,
-        pairing:pair ? {code:pair.code,candidate:pair.candidate || '',expires:pair.expires} : null}
+        }),title:current.sessions?.[current.session]?.title,name:current.name,orcaId:current.orcaId,orcaName:current.orcaName,state,reason,active,changed}
     }
     function update(next,why='') {
       state=next
@@ -144,9 +162,8 @@ export async function start(orca, {
     function close() {
       clearInterval(syncTimer)
       outbound=null
-      clearTimeout(expiry)
       const prev = client
-      client = pair = null
+      client = null
       prev?.disconnect()
     }
     async function disable(next, problem) {
@@ -162,16 +179,17 @@ export async function start(orca, {
       if (client || active || stopped) return {error:'BUSY'}
       current = profile
       await protect()
-      try { if (await running()) return fail('LEGACY') } catch { return fail('PROCESS') }
+      const wecom=!profile.channel || profile.channel==='wecom'
+      try { if (wecom && await running()) return fail('LEGACY') } catch { return fail('PROCESS') }
       if (!profile.secret) return fail('CONFIG')
       try {
-        if (profile.owner) {
+        if (profile.orcaId || profile.legacy) {
           profile = await target(profile,profile.orcaId)
           current = profile
-        } else if (profile.orcaId && !(await directory.list()).some(b=>b.id===profile.orcaId && !b.disabled)) throw Error()
+        }
       } catch { return fail('SESSION') }
       if (stopped) return
-      const ws = create({botId:profile.botId, secret:profile.secret, logger, maxReconnectAttempts:-1, maxAuthFailureAttempts:2})
+      const ws = wecom ? create({botId:profile.botId, secret:profile.secret, logger, maxReconnectAttempts:-1, maxAuthFailureAttempts:2}) : createText(profile,logger)
       client = ws
       update('connecting')
       const on = (event, fn) => ws.on(event, (...args) => {
@@ -214,47 +232,31 @@ export async function start(orca, {
           job.finally(()=>{active--;notify()})
         }
       })
-      let consumedCode
       on('authenticated', async () => {
-        if (!profile.owner) {
-          if (!pair) {
-            pair = {code:randomBytes(16).toString('hex'),expires:Date.now()+120000}
-            expiry = setTimeout(() => enqueue(() => pair && client === ws && fail('EXPIRED')),120000)
-          }
-          update('pairing')
-        } else {
-          await save(profile)
-          enabled.add(profile.key)
-          await persist()
-          update('online')
-          if(profile.preferences?.sync)outbound.sync()
-          if(!restored && Object.keys(profile.pending || {}).length){
-            restored=true
-            for(const k of Object.keys(profile.pending))recovering.add(k)
-            active++
-            recover(profile,{call,verify:directory.verify,send:outbound.send,remove,problem,
-              ready:()=>client===ws && state==='online' && !stopped}).finally(()=>{recovering.clear();active--;notify()})
-          }
+        if(!profile.orcaId)return update('selectBot')
+        await save(profile)
+        enabled.add(profile.key)
+        await persist()
+        update('online')
+        if(profile.preferences?.sync)outbound.sync()
+        if(!restored && Object.keys(profile.pending || {}).length){
+          restored=true
+          for(const k of Object.keys(profile.pending))recovering.add(k)
+          active++
+          recover(profile,{call,verify:directory.verify,send:outbound.send,remove,problem,
+            ready:()=>client===ws && state==='online' && !stopped}).finally(()=>{recovering.clear();active--;notify()})
         }
       })
+      if(profile.channel==='weixin')on('cursor',async cursor=>{
+        profile.cursor=cursor
+        if(saved(profile.key))await save(profile)
+      })
+      on('connectionFailed',fail)
       on('disconnected', () => update('reconnecting','NETWORK'))
       on('reconnecting', () => update('reconnecting','NETWORK'))
       on('event.disconnected_event', () => disable('taken','TAKEN'))
       on('error', e => e.name === 'WSAuthFailureError' ? fail('AUTH') : update('reconnecting','NETWORK'))
-      const inbound=frame=>{
-        const {body}=frame
-        if (pair && state === 'pairing') {
-          const candidate = pairCandidate(body,profile.botId,pair.code)
-          if (candidate && !pair.candidate && Date.now() < pair.expires && claimMessage(body.msgid)) {
-            consumedCode = pair.code
-            pair.candidate = candidate
-            update('pairing')
-          }
-          return
-        }
-        if (state!=='online' || (consumedCode && body?.text?.content?.includes(consumedCode))) return
-        return receive(frame)
-      }
+      const inbound=frame=>state==='online' && receive(frame)
       for(const kind of ['text','voice','image','mixed','file'])on('message.'+kind,inbound)
       on('event.template_card_event',inbound)
       ws.connect()
@@ -275,23 +277,15 @@ export async function start(orca, {
         try{await outbound.send(destination,text);return {delivered:true}}catch{return {error:'DELIVERY'}}
       }
       if (active) return {error:'BUSY'}
-      if (op==='confirm') {
-        if (!pair?.candidate || confirmed!==true || key!==pair.code || state!=='pairing' || Date.now()>=pair.expires) return {error:'EXPIRED'}
-        const targetId=current.orcaId || orcaId
-        if (!targetId) return {error:'BOT'}
+      if (op==='link') {
+        if(state!=='selectBot' || saved(key) || !client?.isConnected)return {error:'NETWORK'}
+        if(!orcaId)return {error:'BOT'}
         let next
-        try { next=await target({...current,owner:pair.candidate},targetId) }
+        try {next=await target({...current,preferences:initialPreferences(current.channel,access)},orcaId)}
         catch {return {error:'SESSION'}}
-        if (Date.now()>=pair.expires || !client?.isConnected) return {error:'EXPIRED'}
-        if(access==='open'){
-          const scope={mode:'open',open:{defaultCanExecuteCommands:true,commandPermissionOverrides:[]},allowlist:{users:[]}}
-          next.preferences={...defaults,access:{direct:scope,group:scope}}
-        }
+        if(!client.isConnected || stopped)return {error:'NETWORK'}
         await save(next)
         Object.assign(current,next)
-        lastDirect=current.owner
-        clearTimeout(expiry)
-        pair=null
         enabled.add(current.key)
         await persist()
         update('online')
@@ -305,7 +299,7 @@ export async function start(orca, {
       } else if (!saved(key)) return {error:'CONFIG'}
       else if (op==='configure' && confirmed===true){
         let prefs
-        try {prefs=await preferences(settings,runLocal)} catch {return {error:'PREFERENCES'}}
+        try {prefs=await preferences(settings,runLocal,current.channel)} catch {return {error:'PREFERENCES'}}
         if(JSON.stringify(prefs).includes(current.secret))return {error:'CONFIG'}
         if(prefs.sync && !destinations(current).some(d=>d.id===prefs.destination && d.type==='direct' && d.session))return {error:'SYNC'}
         const changedModel=prefs.model!==(current.preferences?.model || '') || prefs.effort!==(current.preferences?.effort || '')
@@ -317,10 +311,10 @@ export async function start(orca, {
         if(prefs.sync)outbound?.sync()
         notify()
       } else if (op==='navigate' && confirmed===true){
-        if(!current.orcaId || (session && current.sessions?.[session]?.bot!==current.orcaId))return {error:'SESSION'}
+        if(!current.owner || !current.orcaId || (session && current.sessions?.[session]?.bot!==current.orcaId))return {error:'SESSION'}
         let next
         try{
-          const title=session?null:String(name || '企微专属私聊').slice(0,48)
+          const title=session?null:String(name || names[current.channel || 'wecom']+'专属私聊').slice(0,48)
           if(title?.includes(current.secret))return {error:'CONFIG'}
           next=await target(session?{...current,session}:current,current.orcaId,title)
         }catch{return {error:'SESSION'}}
@@ -331,7 +325,7 @@ export async function start(orca, {
         update('idle')
         if(resume)await connect(current)
       } else if (op==='rename' && typeof name==='string') {
-        const alias=name.trim().slice(0,32) || current.originalName || '企业微信机器人'
+        const alias=name.trim().slice(0,32) || current.originalName || names[current.channel || 'wecom']+'机器人'
         if (alias.includes(current.secret)) return {error:'CONFIG'}
         current.originalName ||= current.name
         await save({...current,name:alias})
@@ -359,7 +353,33 @@ export async function start(orca, {
     slots.set(current.key,item)
     return item
   }
-  async function request(input) {
+  function cancelScan(){
+    if(!scan)return
+    clearTimeout(scan.timer)
+    scan.controller.abort()
+    scan=null
+  }
+  async function beginScan(channel){
+    cancelScan()
+    const controller=new AbortController()
+    const attempt={channel,controller,signal:controller.signal,attemptId:randomBytes(16).toString('hex')}
+    scan=attempt
+    try{
+      attempt.timer=setTimeout(()=>controller.abort(),25000)
+      const info=await registrations[channel].start({signal:attempt.signal})
+      const image=await QRCode.toDataURL(info.verificationUrl,{width:480,margin:2})
+      if(scan!==attempt || attempt.signal.aborted || stopped)throw Error()
+      clearTimeout(attempt.timer)
+      Object.assign(attempt,info)
+      attempt.timer=setTimeout(cancelScan,info.expiresAt-Date.now())
+      attempt.timer.unref()
+      return {attemptId:attempt.attemptId,pollIntervalMs:info.pollIntervalMs,image,expires:info.expiresAt}
+    }catch{
+      if(scan===attempt)cancelScan()
+      return {error:'QR'}
+    }
+  }
+  async function request(input,polled) {
     let {op,key,secret,botId,name,confirmed,orcaId}=input
     if (op==='state' || problem) return view()
     if (op==='bots') {
@@ -373,10 +393,10 @@ export async function start(orca, {
       } catch { return {error:'NO_LEGACY'} }
     }
 
-    if (['disconnect','retry','confirm','rename','check','remove','switch','settings','configure','navigate','deliver','testMessage'].includes(op)) {
-      const id=op==='confirm'?draft():key || (slots.size===1?selected:undefined)
+    if (['disconnect','retry','link','rename','check','remove','switch','settings','configure','navigate','deliver','testMessage'].includes(op)) {
+      const id=key || (slots.size===1?selected:undefined)
       const item=slots.get(id)
-      if (!item) return {error:op==='confirm'?'EXPIRED':'CONFIG'}
+      if (!item) return {error:'CONFIG'}
       selected=id
       try {return await item.handle({...input,key:key || id})}
       catch {await item.fail('STORAGE');return view()}
@@ -384,29 +404,30 @@ export async function start(orca, {
     if (draft()) return {error:'BUSY'}
     if (op === 'cancelQR') return view()
     await protect()
-    if (op === 'qr') {
-      scan = null
-      try {
-        scan = {...await qr.start(),attemptId:randomBytes(16).toString('hex')}
-        return {attemptId:scan.attemptId,pollIntervalMs:scan.pollIntervalMs,image:await QRCode.toDataURL(scan.verificationUrl,{width:480,margin:2}), expires:scan.expiresAt}
-      } catch { return {error:'QR'} }
-    }
+    let channel=input.channel ?? 'wecom',login
+    if(typeof channel!=='string' || !Object.hasOwn(names,channel))return {error:'CONFIG'}
+    if (op === 'qr')return {starting:beginScan(channel)}
     if (op === 'poll') {
       if (!scan || input.attemptId!==scan.attemptId || Date.now() >= scan.expiresAt) return {error:'QR_EXPIRED'}
-      let result
-      const attempt=scan
-      try { result = await qr.poll(attempt) } catch { return {error:'QR'} }
-      if (attempt!==scan || stopped || Date.now()>=attempt.expiresAt) return {error:'QR_EXPIRED'}
+      channel=scan.channel
+      const result=polled
+      if(!result || stopped){cancelScan();return {error:'QR'}}
+      if (result.status==='verify')return {verify:true}
       if (result.status==='waiting') return {waiting:true}
-      scan = null
-      if (result.status !== 'success') return {error:result.status==='expired'?'QR_EXPIRED':'QR'}
+      if (result.status !== 'success'){
+        cancelScan()
+        return {error:result.status==='expired'?'QR_EXPIRED':'QR'}
+      }
       orcaId=undefined
+      login={owner:result.user ?? null,baseUrl:result.baseUrl,lark:result.lark}
       botId = result.remoteBotId
       secret = result.secret
     } else if (op !== 'bind' && op !== 'import') return {error:'CONFIG'}
-    scan = null
+    cancelScan()
 
-    let profile={botId:typeof botId==='string'?botId.trim():'',orcaId}
+    if(op==='bind' && channel==='weixin')return {error:'CONFIG'}
+    if(op==='bind')login={owner:null,preferences:initialPreferences(channel,input.access)}
+    let profile={channel,...login,botId:typeof botId==='string'?botId.trim():'',orcaId}
     if (op==='import') {
       try {profile=readLegacy()} catch {return {error:'NO_LEGACY'}}
       if (confirmed!==true || hash(JSON.stringify(profile))!==key) return {error:'CONFIG'}
@@ -414,10 +435,10 @@ export async function start(orca, {
     } else if (op!=='poll' && !orcaId) return {error:'CONFIG'}
     if (!profile.botId || profile.botId.includes('\0') || typeof secret!=='string' || !secret.trim() ||
         secret.length>1024 || String(name || '').includes(secret.trim())) return {error:'CONFIG'}
-    const nextKey=hash(profile.botId)
-    if (slots.has(nextKey) || profiles.some(p=>p.botId===profile.botId || (profile.session && p.session===profile.session))) return {error:'DUPLICATE'}
+    const nextKey=profileKey(profile)
+    if (slots.has(nextKey) || (profile.session && profiles.some(p=>p.session===profile.session))) return {error:'DUPLICATE'}
     selected=nextKey
-    const item=slot({...profile,key:selected,secret:secret.trim(),name:String(name || '企业微信机器人').slice(0,32)})
+    const item=slot({...profile,key:selected,secret:secret.trim(),name:String(name || names[profile.channel || 'wecom']+'机器人').slice(0,32)})
     try {await item.connect()} catch {await item.fail('STORAGE')}
     return view()
   }
@@ -428,7 +449,10 @@ export async function start(orca, {
       const keys=await orca.storage.get('enabled')
       enabled=new Set(Array.isArray(keys)?keys:keys?[keys]:[])
       for (const p of profiles) {
-        if (!validConfig(p) || p.key!==hash(p.botId) || slots.has(p.key)) throw Error()
+        const noOwner=p.owner===null && ['wecom','feishu','dingtalk','qq'].includes(p.channel) &&
+          typeof p.botId==='string' && p.botId.trim() && !p.botId.includes('\0') &&
+          typeof p.orcaId==='string' && p.orcaId.trim() && !p.session
+        if ((!noOwner && !validConfig(p)) || !Object.hasOwn(names,p.channel ?? 'wecom') || p.key!==profileKey(p) || slots.has(p.key)) throw Error()
         if (!p.orcaId) p.legacy=true
         slot(p)
       }
@@ -444,15 +468,21 @@ export async function start(orca, {
       notify()
     } catch {problem=locked?'KEYRING':'STORAGE';notify()}
   })
-  orca.panels.handle('im',input=>{
-    // 正在轮询时取消或换码，旧响应不能再创建连接。
-    if (input?.op==='cancelQR' && scan?.attemptId===input.attemptId) scan=null
-    // Orca 面板只接受 JSON，缺省的可选字段不能携带 undefined。
-    return enqueue(()=>request(input || {}).then(result=>JSON.parse(JSON.stringify(result)))
-      .catch(()=>({error:locked?'KEYRING':'STORAGE'})))
+  orca.panels.handle('im',async input=>{
+    if(input?.op==='cancelQR' && scan?.attemptId===input.attemptId)cancelScan()
+    // 网络请求不占用消息队列，轮询返回后再核对当前扫码任务。
+    let polled
+    if(input?.op==='poll' && scan && input.attemptId===scan.attemptId && Date.now()<scan.expiresAt){
+      try{polled=await registrations[scan.channel].poll(scan,input.verifyCode)}catch{polled=null}
+    }
+    try{
+      const result=await enqueue(()=>request(input || {},polled))
+      // 面板只接受 JSON，缺省的可选字段不能携带 undefined。
+      return result.starting || JSON.parse(JSON.stringify(result))
+    }catch{return {error:locked?'KEYRING':'STORAGE'}}
   })
   await ready
-  return ()=>{stopped=true;for(const item of slots.values()) item.close()}
+  return ()=>{stopped=true;cancelScan();for(const item of slots.values()) item.close()}
 }
 
 // GitHub 安装使用仓库所有者命名空间，本地安装沿用 local。

@@ -1,17 +1,19 @@
+import {validRecipient} from '../bridge.js'
 import {createHash} from 'node:crypto'
 import {guardAssistantText} from './dsh/assistant-text-guard.mjs'
 import {evaluateAccessPolicy} from './dsh/access-policy.mjs'
 
 export function destinations(profile){
-  return [{id:profile.owner,type:'direct',session:profile.session,owner:true},
-    ...Object.values(profile.rooms || {}).filter(r=>r.recipient && r.orcaId===profile.orcaId)
-      .map(r=>({id:r.recipient,type:r.type,session:r.session}))]
+  const targets=Object.values(profile.rooms || {}).filter(r=>r.recipient && r.orcaId===profile.orcaId)
+    .map(r=>({id:r.recipient,type:r.type,session:r.session}))
+  if(profile.owner)targets.unshift({id:profile.owner,type:'direct',session:profile.session,owner:true})
+  return targets
 }
 
 export function delivery(profile,ws,call,verify,ready,problem){
   let cursor,reading=false
   const send=async(id,text)=>{
-    if(!ready() || typeof id!=='string' || !/^[\w.@+-]{1,256}$/.test(id) ||
+    if(!ready() || !validRecipient(id,profile.channel) ||
       typeof text!=='string' || !text.trim() || Buffer.byteLength(text)>4000 || text.includes(profile.secret))throw Error()
     await ws.sendMessage(id,{msgtype:'markdown',markdown:{content:guardAssistantText(text)}})
   }

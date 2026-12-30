@@ -1,3 +1,4 @@
+import {names} from './channels.js'
 import {validTarget} from '../bridge.js'
 
 export function routes(run) {
@@ -19,12 +20,13 @@ export function routes(run) {
     const bots = await list()
     const bot = bots.find(b=>id ? b.id===id : owns(b,profile.session))
     if (!bot || bot.disabled) throw Error()
+    const defaultTitle=(profile.channel?names[profile.channel]:'企微')+'专属私聊'
     const history = {...profile.history}
     if (profile.orcaId) history[profile.orcaId] = profile.session
     let session = id ? history[id] : profile.session
     const sessions = {...profile.sessions}
     if (profile.orcaId && profile.session && !sessions[profile.session]) {
-      sessions[profile.session]={bot:profile.orcaId,title:'企微专属私聊'}
+      sessions[profile.session]={bot:profile.orcaId,title:defaultTitle}
     }
     if (createTitle || !session) {
       const home = bot.chats.find(c=>c.home && c.homeOf==='owner')
@@ -39,11 +41,11 @@ export function routes(run) {
       if (worktreeId!==folder || outcome.kind!=='structured' || bot.chats.some(c=>c.id===session) ||
           !validTarget({...profile,session})) throw Error()
       await verify(bot.id,session)
-      const title=createTitle || '企微专属私聊 · '+profile.key.slice(0,6)
+      const title=createTitle || defaultTitle+' · '+profile.key.slice(0,6)
       await run('chat','rename','--session',session,'--name',title)
       sessions[session]={bot:bot.id,title,model,effort}
     } else if (!owns(bot,session)) throw Error()
-    sessions[session] ||= {bot:bot.id,title:bot.chats.find(c=>c.id===session)?.title || '企微专属私聊'}
+    sessions[session] ||= {bot:bot.id,title:bot.chats.find(c=>c.id===session)?.title || defaultTitle}
     if (sessions[session].bot!==bot.id) throw Error()
     history[bot.id] = session
     return {...profile,session,sessions,history,orcaId:bot.id,orcaName:bot.name}

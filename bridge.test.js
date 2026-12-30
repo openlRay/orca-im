@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { bridge, matchesPair, pairCandidate } from './bridge.js'
+import { bridge, matchesPair, pairCandidate, validRecipient } from './bridge.js'
 
 const session = randomUUID()
 const config = { session, botId: 'bot', owner: 'alice' }
@@ -320,4 +320,11 @@ test('长任务和排队超时各自收尾，过期任务不执行，迟到结�
   await Promise.all([first,second])
   assert.equal(m.frames.length, 4)
   assert.equal(m.prompts.length, 1)
+})
+
+test('钉钉投递接受平台的特殊标识符，企微仍使用原校验',()=>{
+  const id='$:ab/c+d=='
+  assert.ok(validRecipient(id,'dingtalk'))
+  assert.ok(!validRecipient(id,'wecom'))
+  assert.ok(!validRecipient(id+'\n','dingtalk'))
 })

@@ -14,7 +14,7 @@ const help=`/m 或 /menu 打开助手中心
 /reasonings · /reasoning 等级或 --default
 /workspace · /preset 查看关联 Bot
 /batch 开始批量输入 · /send 提交 · /cancel 取消
-/steer 追加指令 · /file [文件名] 本人确认回传
+/steer 追加指令 · /file [文件名] 本人确认回传（仅企微）
 /help 命令说明`
 const locked='Orca 工作区、身份与权限由关联 Bot 决定，请在本机面板更换关联。'
 export function cardCommand(cards,body){
@@ -49,6 +49,7 @@ export async function command(text,{room,frame,ws,profile,route,run,call,saveRou
     const data=menu.section==='main'?{title:'🤖 助手中心',description:profile.orcaName,
       entries:[['新会话','/new'],['会话列表','/menu sessions'],['模型','/menu models'],['状态','/status'],['帮助','/help']]}:
       wecomList({title:menu.section==='models'?'新会话模型':'专属会话',section:menu.section,entries:list,page:menu.page})
+    if(!ws.replyTemplateCard)return wecomMenuText(data)
     const id=randomUUID()
     if(room.cards.size>=20)room.cards.delete(room.cards.keys().next().value)
     room.cards.set(id,{menu:data,sender:frame.body.from.userid,expires:Date.now()+900000})
@@ -61,7 +62,7 @@ export async function command(text,{room,frame,ws,profile,route,run,call,saveRou
   }
   switch(cmd.toLowerCase()){
     case '/help':return help
-    case '/version':return 'IM for Orca 0.3.3'
+    case '/version':return 'IM for Orca 0.4.2'
     case '/status':return [profile.name+' · 在线',profile.orcaName,current?.title || '尚未创建会话',modelLabel(current),
       room.active?'处理中 '+room.active+' 条':'空闲'].join('\n')
     case '/workspace':case '/workspaces':case '/workspacelist':case '/ws':case '/wsl':
@@ -79,9 +80,9 @@ export async function command(text,{room,frame,ws,profile,route,run,call,saveRou
       for(const e of page.entries){
         if(e.role==='user')tag=null
         if(e.kind!=='message'||e.shortened||typeof e.text!=='string')continue
-        if(e.role==='user' && /^\[bridge-[a-f0-9-]{36}\]/.test(e.text) && e.text.includes('企微输入如下\n')){
+        if(e.role==='user' && /^\[bridge-[a-f0-9-]{36}\]/.test(e.text) && /(?:企微|IM )输入如下\n/.test(e.text)){
           tag=e.text.split(' ')[0]
-          lines.push('我 · '+e.text.split('企微输入如下\n').slice(1).join('').replace(/^<dsh_im_source>[\s\S]*?<\/dsh_im_source>\s*/,'').replace(/^<dsh_im_source_guidance>[\s\S]*?<\/dsh_im_source_guidance>\s*/,'').slice(0,300))
+          lines.push('我 · '+e.text.split(/(?:企微|IM )输入如下\n/).slice(1).join('').replace(/^<dsh_im_source>[\s\S]*?<\/dsh_im_source>\s*/,'').replace(/^<dsh_im_source_guidance>[\s\S]*?<\/dsh_im_source_guidance>\s*/,'').slice(0,300))
         }else if(tag && e.role==='assistant' && e.text.startsWith(tag)){
           lines.push('助手 · '+guardAssistantText(e.text.slice(tag.length).trim()).slice(0,300))
           tag=null
@@ -108,7 +109,7 @@ export async function command(text,{room,frame,ws,profile,route,run,call,saveRou
       if(room.active)return '当前任务处理中，请完成后再切换。'
       const op=cmd.toLowerCase()
       if(op==='/new'||op==='/reset'){
-        await saveRoute(route,arg.slice(0,48)||'企微会话 '+(entries.length+1))
+        await saveRoute(route,arg.slice(0,48)||'IM 会话 '+(entries.length+1))
       }else if(op==='/title'){
         if(!arg || !current)return current?.title || '暂无会话。'
         await verify()
@@ -147,6 +148,7 @@ export async function command(text,{room,frame,ws,profile,route,run,call,saveRou
       return '已设置 '+modelLabel(choice)+'，发送 /new 后生效。'
     }
     case '/file':
+      if(profile.channel && profile.channel!=='wecom')return '文件回传仅支持企业微信。'
       if(!owner)return '仅本人专属私聊可回传文件。'
       await verify()
       return deliverFile(ws,frame,root,route.session,arg)

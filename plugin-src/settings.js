@@ -3,7 +3,7 @@ const scopes={direct:'私聊',group:'群聊'}
 const options=(items,value)=>items.map(([id,label])=>`<option value="${esc(id)}" ${value===id?'selected':''}>${esc(label)}</option>`).join('')
 const checkbox=(name,label,checked)=>`<label class="check"><input type="checkbox" name="${name}" ${checked?'checked':''}>${label}</label>`
 function accessSection(key,scope){
-  const user=(u={})=>`<div class="member"><input placeholder="企业微信 userid" aria-label="用户 ID" value="${esc(u.id)}">
+  const user=(u={})=>`<div class="member"><input placeholder="平台用户 ID" aria-label="用户 ID" value="${esc(u.id)}">
     <select aria-label="命令权限">${options([['no','指定命令'],['yes','全部命令']],u.canExecuteCommands?'yes':'no')}</select>
     <button type="button" aria-label="移除此用户">×</button>
     <input class="wide" aria-label="允许的命令" placeholder="留空禁止命令，或填写 /help /status" value="${esc(u.commandAllowlist?.join(' '))}"></div>`
@@ -43,18 +43,18 @@ async function settingsDialog(p){
     <label>推理等级<select name="effort"></select></label>
     <p>只影响之后新建的会话。不会修改 Bot 的全局设置或权限。</p>
   </section>
-  <section class="stack"><p>本人私聊保留管理权。开放后其他人可使用关联 Bot，请确认其工具权限。每个联系人、每个群各有独立会话，群内共享上下文。</p>
+  <section class="stack"><p>${p.owner?'本人私聊保留管理权。':'当前接入没有本人身份，白名单仅授予消息和命令访问权。'}开放后其他人可使用关联 Bot，请确认其工具权限。每个联系人、每个群各有独立会话，群内共享上下文。</p>
     ${Object.keys(scopes).map(k=>accessSection(k,s.access[k])).join('')}</section>
   <section class="stack"><p>仅附加消息中已有的字段。选中的信息会发送给模型并进入会话历史。</p>
     ${Object.keys(scopes).map(k=>contextSection(k,s.context[k])).join('')}</section>
   <section class="stack">
     ${[['maxImages','每条消息最多附件数',50],['maxMB','单个附件上限（MB）',100],['days','接收文件保留天数',365]].map(([k,label,max])=>`<label>${label}<input name="${k}" type="number" value="${s[k]}" min="1" max="${max}" required></label>`).join('')}
-    <p>图片和文件保存在本机，Orca 通过路径读取。本人私聊发送 /file 查看结果文件回传方法。</p>
+    <p>图片和文件保存在本机，Orca 通过路径读取。${p.owner?'本人私聊发送 /file 查看结果文件回传方法。':''}</p>
   </section>
   <section class="stack">
     <label>本人专属会话<select name="session">${options(history.map(c=>[c.id,c.title+' · '+c.id.slice(-6)]),current)}</select></label>
     <button type="button" id="resume">切换到所选会话</button>
-    <label>新会话标题<input name="newTitle" maxlength="48" placeholder="企微专属私聊"></label>
+    <label>新会话标题<input name="newTitle" maxlength="48" placeholder="专属私聊"></label>
     <button type="button" id="createSession">创建并切换</button>
     <p>切换时会重连此机器人，旧历史保留。请先保存其他页的修改。</p>
   </section>
@@ -69,6 +69,15 @@ async function settingsDialog(p){
   <p role="alert"></p>
   <footer><button type="button" id="dismiss">取消</button><button type="submit" class="ddt-button" data-kind="primary">保存</button></footer>
   </form>`
+  if(p.owner===null)dialog.querySelector('[data-tab="4"]').hidden=true
+  if(p.channel && p.channel!=='wecom'){
+    dialog.querySelector('[data-tab="3"]').hidden=true
+    dialog.querySelector('[name=progress]').closest('label').hidden=true
+  }
+  if(p.channel==='weixin'){
+    dialog.querySelector('#groupAccess').hidden=true
+    dialog.querySelectorAll('section')[2].querySelector('fieldset:last-child').hidden=true
+  }
   const form=dialog.querySelector('form')
   const f=form.elements
   const error=form.querySelector('[role=alert]')

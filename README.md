@@ -1,18 +1,30 @@
 # orca-im
 
-将企业微信智能机器人接入本机 Orca。支持多个机器人同时在线，每个机器人可以独立选择 Orca Bot，按私聊、群聊隔离会话。
+IM for Orca 脱胎于 [xmanrui 的 dsh-im](https://github.com/xmanrui/dsh-im)。我们复用并改编了它的渠道接入、访问策略和面板交互，将消息路由到本机的 Orca Bot 和专属会话。感谢原作者和社区的贡献。原项目采用 [MIT 许可证](im-wecom/LICENSE-dsh-im.txt)。
+
+桌面插件可同时连接多个机器人，每个机器人独立选择 Orca Bot。不同机器人、私聊和群聊各自使用独立会话，同一群内共享上下文。
+
+| 渠道 | 接入方式 | 消息支持 |
+| --- | --- | --- |
+| 企业微信 | 扫码或 Bot ID + Secret | 私聊、群聊、流式回复、卡片和附件 |
+| 微信 | 微信扫码授权 iLink | 文字私聊，长回复分段发送 |
+| 飞书 | 扫码或 App ID + App Secret | 文字私聊、群聊 @ 机器人 |
+| 钉钉 | 扫码或 Client ID + Client Secret | 文字私聊、群聊 @ 机器人 |
+| QQ | 扫码或 AppID + AppSecret | 文字私聊、群聊 @ 机器人 |
+
+新增四个渠道支持会话命令和最终文字回复。具体配置见[各渠道接入说明](im-wecom/README.md#接入渠道)。
 
 ## 桌面插件
 
-适用于 macOS 和安装在 `/Applications/Orca.app` 的 Orca 桌面端。从 GitHub 安装发布版：
+适用于 macOS 和安装在 `/Applications/Orca.app` 的 Orca 桌面端。通过 GitHub 安装 v0.4.2，支持五个渠道。
 
 ```sh
-orca plugin install openlRay/orca-im@v0.3.3 --json
+orca plugin install openlRay/orca-im@v0.4.2 --json
 ```
 
 这是社区插件，以当前用户权限运行。核对仓库、版本和权限后，按 Orca 的审批提示操作。新安装请打开右侧栏 **IM for Orca**。GitHub 版与本地目录版的凭据和配置独立，已有本地绑定请继续使用原安装方式，避免同时连接同一机器人。
 
-从源码安装本地版：
+在本地源码目录安装多渠道版。已有源码时直接从仓库根目录执行最后一条命令。
 
 ```sh
 git clone https://github.com/openlRay/orca-im.git ~/orca-im
@@ -20,7 +32,7 @@ cd ~/orca-im
 orca plugin install ./im-wecom --json
 ```
 
-核对来源与权限后，按 Orca 返回的提示完成安装。打开右侧栏 **IM for Orca** 扫码或手动接入，在本人配对确认页选择访问范围。新绑定默认预选开放私聊、群聊及命令，个人使用请选「仅本人私聊」。不要向不可信用户开放高权限 Bot。
+核对来源与权限后，按 Orca 返回的提示完成安装。打开右侧栏 **IM for Orca**，选择渠道、关联的 Orca Bot 和访问范围即可。桌面插件无需私聊发送配对码。新接入的微信默认仅扫码人私聊，企业微信、飞书、钉钉和 QQ 默认开放私聊、群聊和命令。可按需收窄为仅本人或白名单。不要向不可信用户开放高权限 Bot。
 
 [安装、升级、命令和权限说明](im-wecom/README.md)
 
@@ -40,7 +52,7 @@ orca plugin test ./im-wecom
 
 ## 终端桥接
 
-以下说明仅适用于独立终端模式。不要让插件与终端同时登录同一机器人。
+独立终端模式仅支持企业微信。不要让插件与终端同时登录同一机器人。
 
 ### 已配对时使用任务模式
 
